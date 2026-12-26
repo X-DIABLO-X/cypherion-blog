@@ -9,7 +9,7 @@ import { formatDate } from "@/lib/format";
 
 const ACCENTS = { blade: "#1b57ff", blaze: "#ff2d2d" };
 
-/** The newest entry, given a full-width magazine spread instead of a grid cell. */
+/** The newest entry, featured above the entry grid. */
 export default function FeaturedPost({ post }: { post: PostMeta }) {
   const accent = ACCENTS[post.accent];
 
@@ -59,7 +59,7 @@ export default function FeaturedPost({ post }: { post: PostMeta }) {
             <span>{post.readingTime} MIN READ</span>
           </div>
 
-          <h2 className="display mt-3 text-[clamp(1.9rem,4vw,3.1rem)] leading-[0.94] transition-colors group-hover:text-blade">
+          <h2 className="display entry-title mt-3 text-[clamp(1.9rem,4vw,3.1rem)] transition-colors group-hover:text-blade">
             {post.title}
           </h2>
 

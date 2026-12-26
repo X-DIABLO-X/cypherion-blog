@@ -33,13 +33,12 @@ export default function BlogExplorer({
   // searching, every result should be weighted the same.
   const isBrowsing = !query.trim() && !activeTag;
   const featured = isBrowsing ? filtered[0] : null;
-  const rest = isBrowsing ? filtered.slice(1) : filtered;
 
   return (
-    <div id="entries" className="scroll-mt-20">
+    <>
       {featured && <FeaturedPost post={featured} />}
 
-      <div className="flex flex-col gap-5 border-b-2 border-ink pb-6 md:flex-row md:items-end md:justify-between">
+      <div id="entries" className="flex scroll-mt-20 flex-col gap-5 border-b-2 border-ink pb-6 md:flex-row md:items-end md:justify-between">
         <div>
           <h2 className="display text-3xl md:text-4xl">
             {isBrowsing ? "ALL ENTRIES" : "RESULTS"}
@@ -107,12 +106,12 @@ export default function BlogExplorer({
       ) : (
         <motion.div layout className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           <AnimatePresence mode="popLayout">
-            {rest.map((post, i) => (
-              <PostCard key={post.slug} post={post} index={isBrowsing ? i + 1 : i} />
+            {filtered.map((post, i) => (
+              <PostCard key={post.slug} post={post} index={i} />
             ))}
           </AnimatePresence>
         </motion.div>
       )}
-    </div>
+    </>
   );
 }

@@ -66,7 +66,7 @@ export default function ArticleHeader({ post }: { post: Post }) {
             <span className="jp-h ml-auto text-lg text-paper/35">{post.kanji}</span>
           </div>
 
-          <h1 className="display mt-5 text-[clamp(2.3rem,7.2vw,4.8rem)]">{post.title}</h1>
+          <h1 className="display entry-title mt-5 text-[clamp(2.3rem,7.2vw,4.8rem)]">{post.title}</h1>
 
           <p className="mt-5 max-w-[62ch] text-[14px] leading-relaxed text-paper/70">
             {post.description}

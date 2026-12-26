@@ -85,6 +85,10 @@ body {
   text-transform: uppercase;
 }
 
+.display.entry-title {
+  line-height: 1.1;
+}
+
 .jp {
   font-family: var(--font-jp), serif;
   writing-mode: vertical-rl;
@@ -284,7 +288,7 @@ body {
   font-family: var(--font-display), Impact, sans-serif;
   text-transform: uppercase;
   letter-spacing: -0.01em;
-  line-height: 1;
+  line-height: 1.12;
   color: var(--ink);
   scroll-margin-top: 96px;
 }
@@ -331,7 +335,7 @@ body {
   transition: background 0.25s, color 0.25s;
 }
 
-.prose-ink a:hover {
+.prose-ink a:hover:not(:has(> img)) {
   background: var(--blade);
   color: var(--paper);
   text-decoration-color: transparent;

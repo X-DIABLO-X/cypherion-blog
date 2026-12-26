@@ -105,8 +105,9 @@ export default function CustomCursor({ inDialog = false }: { inDialog?: boolean 
 
   if (!enabled) return null;
 
-  const ringSize =
-    mode === "link" ? 54 : mode === "panel" ? 68 : mode === "text" ? 30 : 34;
+  const pageRingSize = mode === "link" ? 54 : mode === "panel" ? 68 : mode === "text" ? 30 : 34;
+  const ringSize = inDialog ? 16 : pageRingSize;
+  const nibSize = inDialog ? (down ? 6 : 4) : (down ? 12 : mode === "link" ? 8 : 6);
 
   return (
     <div
@@ -116,7 +117,7 @@ export default function CustomCursor({ inDialog = false }: { inDialog?: boolean 
       className="pointer-events-none fixed inset-0 z-[95]"
       style={{ opacity: visible ? 1 : 0, transition: "opacity 0.25s" }}
     >
-      <div
+      {!inDialog && <div
         ref={smudge}
         className="fixed left-0 top-0 rounded-full"
         style={{
@@ -128,7 +129,7 @@ export default function CustomCursor({ inDialog = false }: { inDialog?: boolean 
           opacity: mode === "default" ? 0.55 : 0.85,
           transition: "opacity 0.3s",
         }}
-      />
+      />}
 
       <div
         ref={ring}
@@ -141,7 +142,7 @@ export default function CustomCursor({ inDialog = false }: { inDialog?: boolean 
           transition:
             "width 0.28s cubic-bezier(0.22,1,0.36,1), height 0.28s cubic-bezier(0.22,1,0.36,1), border-radius 0.28s, background 0.28s, opacity 0.28s",
           background:
-            mode === "panel" ? "rgba(27,87,255,0.10)" : "transparent",
+            !inDialog && mode === "panel" ? "rgba(27,87,255,0.10)" : "transparent",
           opacity: down ? 0.5 : 1,
         }}
       />
@@ -150,8 +151,8 @@ export default function CustomCursor({ inDialog = false }: { inDialog?: boolean 
         ref={nib}
         className="fixed left-0 top-0 rounded-full bg-ink"
         style={{
-          width: down ? 12 : mode === "link" ? 8 : 6,
-          height: down ? 12 : mode === "link" ? 8 : 6,
+          width: nibSize,
+          height: nibSize,
           transition: "width 0.18s, height 0.18s",
           boxShadow: "0 0 0 1px rgba(244,241,234,0.55)",
         }}
