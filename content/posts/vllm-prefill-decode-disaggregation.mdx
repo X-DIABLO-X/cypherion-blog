@@ -28,6 +28,22 @@ The local model feeds 2,000 seeded arrivals into two configurations with the sam
 
 The dominant queue in the split case is the shared prefill worker. Doubling the decode pool would leave it untouched. It takes a few lines of configuration to create the apparent contradiction of a faster decoder next to a slower service. This particular queue model addresses only first-token delays, because it does not model competition between prefill chunks and individual decode steps. [Simulation code](/assets/research-2026/inference/reproduce-figures.py)
 
+## Work backward from bytes on the wire
+
+Consider the same 32-layer example with eight KV heads of width 128, 8,192 prompt tokens, and 16-bit elements. Each token stores both a key and a value for every layer, for 128 KiB per token. The prompt’s logical cache is **1 GiB**. At a sustained application payload of 10 decimal GB/s, ideal transfer time alone is about **107 ms**. An advertised link rate will generally be more optimistic than sustained payload time. Cache layout, packing, transport overhead, topology, and other traffic all affect the difference.
+
+That transfer time can be modest on a 4-second first-token target and disastrous on a 250 ms target. Also ask where the first token is returned. Some serving pipelines can overlap shipping state with work that happens before the stream is visible. Others charge a larger fraction of the handoff to the client-visible path. Draw the precise event timeline for the deployed connector and count the time until the second token as well. An early first byte can mask a pause immediately afterward.
+
+Prefix reuse can rival a topology change. If the decode worker already holds the reusable prefix and the connector can transfer only the missing suffix, then 7,000 cached tokens plus 1,192 new ones need about 149 MiB at the same logical layout. That is a conditional calculation. Verify residency and transfer behavior with metrics rather than inferring it from a cache-hit counter. A hit on the prefill worker and usable state on the decode worker are two separate observations. [Mooncake serving paper](https://arxiv.org/abs/2407.00079) · [vLLM Mooncake connector example](https://docs.vllm.ai/en/latest/examples/disaggregated/mooncake_connector/)
+
+## A split can move the queue rather than shorten it
+
+Imagine a group of users paste large files and each asks for a short summary. Prefill becomes the expensive part and decode does very little. In a fixed partition, the prefill pool can build a backlog while GPUs in the decode pool are idle. Now switch to short prompts with long responses. Decode slots become the bottleneck, and allocating more prefiller replicas has little effect. A colocated setup has a different trade-off. It pools those resources more flexibly while allowing phases to interfere.
+
+DistServe frames the split around **goodput**, which means work completed within both service objectives. Read its result alongside a current enforcement path such as vLLM’s chunked prefill. Splitting is more attractive when the performance limit is measurable interference and the topology can absorb handoff. It is less attractive when a decent scheduling policy can give short decode tasks predictable slots or load is low enough that interference rarely occurs. [DistServe paper](https://arxiv.org/abs/2401.09670) · [vLLM disaggregated prefill documentation](https://docs.vllm.ai/en/v0.35.0/features/disagg_prefill/)
+
+In a pilot, instrument waiting age at both pools and in-flight handoff bytes. Classify canceled requests by where they were dropped, and measure how quickly each stage frees state. Record per-pool utilization and the slope of queue depth as offered load rises. If queue depth keeps rising, a short run can make temporarily completed traffic look sustainable. This is also why a test that reports only GPU occupancy cannot establish the trade. The user sees a deadline and the scheduler sees a queue.
+
 ## What to put on the dashboard
 
 Start a controlled deployment with the same model, total GPU count, weight precision, and traffic replay. Compare two colocated replicas with chunked prefill enabled and a one-plus-one split with a documented KV connector. Warm up model loading. Then run short, long, and mixed traces at steadily rising offered load. Measure input queue time, transfer time, first-token latency, inter-token gaps, and request-level goodput. Goodput is the rate of completed requests that satisfy both latency targets, so excellent averages can't hide a failing tail.

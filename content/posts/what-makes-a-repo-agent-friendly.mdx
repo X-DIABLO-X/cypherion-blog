@@ -20,6 +20,16 @@ A useful map tells the agent where to place a new feature, which fast checks to 
 
 Then make the fast path do mechanical work. An import boundary can inspect parsed module edges once and report the forbidden edge. A public response schema can catch a renamed field or a changed type. A behavioral test can use a fixed input to assert what a user receives. Those signals should tell the contributor which invariant failed and give enough context to locate the relevant module.
 
+## Put one change through the whole system
+
+Imagine a request to add a currency field to a monthly report. A repository search for “currency” might find old fixtures, browser labels, or a database column with the same name and a different meaning. Follow a live entry point from the route that binds parameters, through the service that reads the account’s reporting currency, to the serializer that exposes it as an ISO currency code. The contract should say whether the new field is optional, what happens for old records, and whether clients consuming an exact schema can tolerate an extra key.
+
+The repository can give the agent a short route from requirement to proof. Link to the existing handler, a request-level test, and the schema used by the client. Add a fixture for an older account with no currency and a fixture where the display locale differs from the reporting currency. If your fixtures always put euro accounts in European locales, a patch that infers currency from the locale can pass every test while still implementing the wrong rule. A focused behavior contract can do more work here than another paragraph about coding style.
+
+For import directions, decide how to handle test modules, generated files, dynamic imports, and alias resolution. A lint rule based on the raw text of a path may let an alias through or penalize a legitimate test seam. Parse imports where possible, resolve them from the importing module, and test allowed and disallowed paths together. For existing debt, record explicit exceptions with owners and check new edges separately so a contributor can tell whether the warning belongs to their patch.
+
+The coding harness can find mechanical problems quickly. Code review still has to answer whether the behavior is what a user asked for, whether the boundary belongs in this service, and whether the compatibility story makes sense. Google’s review guidelines treat improving overall code health as the standard for acceptance, which explains why an invariant and a reviewer are useful at different points in the same workflow. [Google’s code review standard](https://google.github.io/eng-practices/review/reviewer/standard.html)
+
 ## Six changes, three checks
 
 ![Bar chart showing 2 of 6 regressions caught by behavior alone, 4 with a dependency rule, and 6 with an additional response schema.](/assets/research-2026/agents-algorithms/repo-harness.webp)
@@ -33,6 +43,12 @@ I ran a small, deterministic fixture with six deliberately constructed failures.
 | Behavior, dependencies, and response schema | 6 of 6 |
 
 This is intentionally a coverage demonstration. Each pair was designed to exercise a different invariant. The fixture does not estimate the fraction of real regressions those checks catch and does not involve a coding model. The output does show what a richer pass condition can express. A single behavioral test could also validate the response schema explicitly. Which form is clearer depends on how many entry points use the contract. [Download the fixture and figure generator](/assets/research-2026/agents-algorithms/reproduce.py).
+
+## Track the rework
+
+Log the point at which the assistant tried to resolve each question. If it changes the serializer and learns immediately from a response test that an output name changed, the check can lead directly to the fix. If the same failure first surfaces after a slow whole-repository run, the assistant may have already touched five unrelated files to chase a stale guess. Both conditions have the same pass rate in a successful run. They differ in the amount of rework a reviewer gets.
+
+Use the case history to separate a missing rule, an unclear rule, and a mistaken rule. A missing rule allows an invalid change through. An unclear rule rejects the change while giving the agent no clue what to do next. A mistaken rule rejects a valid solution. Track rejected-but-valid patches independently and give the review team a documented way to edit the rule. An agent that retries a correct patch three times is useful evidence about the repository even if it eventually gets through.
 
 ## Run a fair repository experiment
 

@@ -26,6 +26,28 @@ A GPU can spend time waiting even when its peak FLOP rating looks generous. On B
 
 FlashAttention-4 uses fully asynchronous matrix multiply operations and larger tiles, restructures when softmax work happens, and uses software-emulated exponentials and conditional rescaling to relieve pressure on scalar operations. The backward pass has its own constraints. It uses Blackwell's tensor memory and cooperation between thread blocks to reduce data movement and some global atomic additions. The paper reports up to 1.3× over cuDNN 9.13 and 2.7× over Triton in its B200 BF16 comparisons. Those maxima are specific to the reported kernels, shapes, and hardware. [Paper, algorithm and experiments](https://arxiv.org/html/2603.05451v1)
 
+## Work through two tiles by hand
+
+Take one attention row with scores [2, 1] in the first tile and [5, 3] in the second. Give those positions scalar values [10, 20, 30, 40]. The first tile’s maximum is 2. Its shifted weight sum is 1 + exp(−1), and its shifted value sum is 10 + 20 exp(−1). The second tile moves the reference maximum to 5. Its own shifted weight sum is 1 + exp(−2). Before combining the tiles, multiply the first weight sum and the first value sum by exp(−3). The new value numerator is then
+
+$$
+e^{-3}(10+20e^{-1})+30+40e^{-2}.
+$$
+
+The denominator is $$e^{-3}(1+e^{-1})+1+e^{-2}$$, and the quotient is about **30.145**. A dense softmax that subtracts 5 from every score yields the same expression. Carrying the normalizer and value sum together is what makes it possible to change the reference midstream. Rescaling only the denominator would quietly change the relative contributions of old values.
+
+There is an important difference between a numerical identity and an efficient implementation. That example needs a single rescale because the maximum moved from 2 to 5. A full attention row can see many tiles, only a few of which move the maximum by much. Changing how aggressively the kernel rescales affects scheduling and the floating-point error budget. A useful test would combine large shifts, nearly equal scores, and very long runs of repeated scores. A random tensor alone is a weak stress test for all three cases.
+
+## Use two rooflines when interpreting the result
+
+A roofline asks whether time is constrained by the work the hardware can do or by how quickly it can get the operands. Consider a timing sweep at fixed head dimension. Full attention with a materialized score matrix moves an intermediate whose size grows with the square of sequence length. Tiling can keep this data near the arithmetic units. Past that point, a profiler can still show time waiting for exponentials, shared memory, synchronization, or loads of the next tile. The limiting resource can move within the same kernel as the shape changes. A single FLOP count hides that change. [Modal’s FlashAttention-4 inference engineering write-up](https://frontend.modal.com/blog/flash-attention-4-faster) · [PyTorch’s block-scaled FlashAttention-4 implementation](https://pytorch.org/blog/low-precision-flash-attention-4-end-to-end-block-scaled-attention-for-blackwell/)
+
+Separate self-attention prefill from decode before drawing a speedup chart. The first has many queries against many keys. A one-token decode has one query per query head and streams the growing cache. Running a dense prefill microbenchmark with a larger batch does not reproduce that geometry. A third useful row is an append of a few hundred new tokens into an existing long prefix. It changes how much of the attention work is causal and how much is a rectangular query-by-prefix operation.
+
+For each shape, report the backend that actually ran, the total device time, and the error relative to a reference with the same mask. A high-level API may silently select a different kernel when head size, strides, mask or dtype changes. Record that dispatch before comparing points. Then look for a knee where the ratio changes. That point is more useful for serving decisions than a maximum speedup pulled from the best shape.
+
+A practical artifact for that report is one screenshot of a profiler trace with three shapes annotated: a short prompt, a long prompt at the throughput plateau, and the first shape that crosses into a noticeably slower kernel. Publish the CUDA, driver and library versions, then record whether the model uses grouped-query attention. More query heads per KV head can change how much of the input the kernel can reuse.
+
 ## An experiment you can rerun on a CPU
 
 The local NumPy check generates 96 queries, keys, and values with width 16 using seed 41. It computes ordinary unmasked scaled dot-product attention in FP64, then replaces the score-matrix materialization with an online reduction over key chunks of 8, 16, and 32 elements. Maximum absolute differences from the reference ranged from 4.44×10⁻¹⁶ to 5.55×10⁻¹⁶. This checks the normalization identity and accumulation order on toy tensors. It measures neither Blackwell throughput nor the behavior of the paper's conditional rescaling. The chart uses the independent calculation of two bytes per dense score and two bytes per entry in a single tile. [Reproduction script](/assets/research-2026/inference/reproduce-figures.py)

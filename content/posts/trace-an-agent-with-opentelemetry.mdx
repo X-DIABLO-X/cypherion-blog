@@ -20,6 +20,14 @@ OpenTelemetry’s 2026 instrumentation write-up explains how its team checks gen
 
 One practical naming rule is to label tool operations with stable names and keep request-specific identifiers as attributes only when they are needed for trace correlation. Model inputs and tool responses can contain customer data. Start with timing, tokens, tool names, and an outcome. Treat content capture as a separate policy decision. Check storage cardinality and retention before turning on a large set of labels.
 
+## Put the spans around the work that can finish
+
+Start a root span at the boundary that owns the whole request, usually an HTTP handler, queue consumer, or command invocation. For each model call record a model span. For a batch of tools launched concurrently, create sibling spans representing the overlapping calls. If the orchestrator waits for both before constructing the next model prompt, capture a join event or a short merge span. The parent–child structure shows the enclosing work. The join shows the dependency that makes overlapping work relevant to the user’s clock. [OpenTelemetry tracing API](https://opentelemetry.io/docs/specs/otel/trace/api/)
+
+When a tool runs in a worker, propagate trace context at dispatch. Split queue wait, worker execution, and the parent’s join where those timestamps are available. If the call returns after enqueuing work, that dispatch span ends when the operation it measures ends. A later worker span can carry the propagated context or link to the initiating work, depending on the lifetime and fan-out. Otherwise a tiny dispatch span may conceal the entire wait, while a large span named “tool call” sends you looking for slow CPU work in a worker that was idle. Google’s Dapper paper discusses trace propagation, sampling, and keeping instrumentation overhead low. [Dapper paper](https://research.google/pubs/dapper-a-large-scale-distributed-systems-tracing-infrastructure/)
+
+Imagine planning ends at 100 ms, concurrent fetches A and B finish at 360 and 500 ms respectively, and verification takes another 150 ms after the join. End-to-end elapsed time is 650 ms. Adding child durations produces 910 ms because it counts the overlap once for each fetch. If fetch A becomes 100 ms faster, the response still ends at 650 ms. If fetch B becomes 100 ms faster, the response ends at 550 ms, because B still finishes after A. If a later run makes A slower, the best optimization can switch branches without the architecture changing.
+
 ## The trace that shows what changed
 
 ![Waterfalls for an illustrative agent run showing sequential reads finishing in 1,040 milliseconds and overlapping reads finishing in 860 milliseconds.](/assets/research-2026/agents-algorithms/agent-traces.webp)
@@ -27,6 +35,12 @@ One practical naming rule is to label tool operations with stable names and keep
 The figure is a small schedule simulation. Planning takes 300 ms, two independent local reads take 220 ms and 180 ms, and the final model phase takes 340 ms including the modeled retry. The serial layout totals 1,040 ms. Starting both reads after the plan changes their combined contribution from 400 ms to 220 ms, and the run ends after 860 ms. Both schedules have 1,040 ms of summed work. The 180 ms wall-time change comes entirely from overlap.
 
 That distinction matters when traces are aggregated. Adding child spans measures work when spans represent distinct operations. It does not measure elapsed time when spans overlap. In a parent that also measures the lifetime of its child spans, summing across levels can count the same elapsed interval more than once. Start with the root’s duration and follow dependencies to identify the critical path. Two tool spans with the same parent can still depend on each other, so record handoff dependencies or derive them from the scheduler when interpreting concurrency.
+
+## Make the dashboard answer a follow-up question
+
+Decide which fields you need without defaulting to logging full text. For a model call, provider, requested model, response model when available, token counts, and time to first token are enough to explain many cost or latency changes. For a tool call, record its registered name, outcome, attempts, and result size. Keep raw prompts, documents, and arguments outside the default trace export because those can include private material. Pin the semantic-conventions release you use because attribute definitions can change. [OpenTelemetry GenAI semantic conventions](https://opentelemetry.io/docs/specs/semconv/gen-ai/)
+
+Aggregate by workload class before ranking p95. A helper that reformats one sentence and an agent that audits a hundred local reports may have separate budgets. Grouping them lets changes to workload mix look like regressions. Inspect a failed run, a slow successful run, and a typical run from each affected class. Check whether retries, queueing, or a long model stream explain the tail. Use histograms computed from the full population, when available, to compare latency distributions, and traces to explain why individual requests were slow. A trace store deliberately biased toward slow and failed requests should not also be the source of a global median.
 
 ## Reproduce, then instrument the real workload
 

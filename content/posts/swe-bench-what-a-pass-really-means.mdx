@@ -35,3 +35,27 @@ Contamination calls for a different control. When testing a model on your team's
 ## Publish what a verdict means
 
 Report test acceptance, manual review acceptance, and operational failures separately. Preserve versioned task IDs, base commits, runtime versions, and the acceptance rules. When a model passes a task because the tests miss a documented regression, retain that as a grader defect and fix the benchmark version, with results marked accordingly. When an independent recheck finds an acceptable patch that failed, report why. This local experiment is about four sorting functions. The useful pattern is broader. A benchmark becomes a tool you can improve once you can explain both why a patch passed and why another correct patch could have passed too.
+
+## Turn one issue into a small acceptance matrix
+
+Start with the quoted behavior rather than with the reference diff. For the sorting issue, call the public function with `["b", "A", "a", "B"]`. The expected order is `["A", "a", "b", "B"]`, and the list supplied by the caller must be unchanged. This input makes ties and mutation observable without prescribing a method. A test with only already-sorted input would miss the sorting requirement. A test that examines the private comparison function would make a legitimate implementation change look like a regression.
+
+Build a matrix of expected outcomes before running the verifier:
+
+| Candidate | Expected verdict | Why |
+| --- | --- | --- |
+| Untouched revision | Fail | It keeps case-sensitive order |
+| Public sort with a key | Pass | Output and input satisfy the contract |
+| Decorated values and stable ordering | Pass | The implementation differs, but the public behavior agrees |
+| Case-insensitive in-place sort | Fail | It mutates the caller’s list |
+| Correct change plus an unrelated side effect | Fail review | Isolation is a scope requirement, even if narrow tests pass |
+
+Each additional candidate tries to falsify part of the test design. An independent patch is especially valuable because the reference author can accidentally mirror their implementation in the verifier. For more complex issues, ask a second engineer to write tests from the issue description before showing them the reference. Compare the tests and resolve disagreements about the contract. This tests the clarity of the task itself.
+
+## Separate discrepancy from exposure
+
+There are several mechanisms behind a suspicious benchmark result. A flawed verifier can reject a good patch. A familiar problem can let a model reproduce an approach learned during training. A long-running container problem can time out before either of those questions matters. They require different controls. A two-sided gate checks outcome validity on known examples. A fresh time-split or privately held evaluation reduces potential exposure. Rebuilding a reference solution in the same pinned environment separates application failures from dependency failures. No one control replaces the others. [OpenAI’s audit methodology](https://openai.com/index/why-we-no-longer-evaluate-swe-bench-verified/) · [Harbor’s independent verifier interface](https://docs.harborframework.com/tasks/verifier).
+
+Here is how benchmark selection can change the story even with a perfect grader. Imagine two policies each accept 40 of 50 tasks after a suite gains more straightforward bug fixes. One passes nearly every simple task but only a few integration changes. The other has the opposite mix. Measure those groups separately, and list which issues switched result when changing the grader. An audit drawn from frequently failed items can reveal serious examples quickly, while a representative prevalence estimate would need a sampling design whose selection probabilities can be explained.
+
+When a pass score moves, reproduce the old and new grader against an unchanged set of artifacts. Freeze the run’s patch and environment. A previously failing patch that now passes is evidence of an evaluation change. A different patch under the same verifier lets you compare what the models produced. A regrade is particularly useful for diagnosing whether flaky dependencies, output normalization, or legitimate alternate patches explain the gap. Release the verifier version with aggregate figures and document any manual overrides. That gives future readers enough information to distinguish an improvement in the agent from an improvement in the measurement.

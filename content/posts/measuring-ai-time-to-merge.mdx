@@ -18,6 +18,20 @@ METR’s early-2025 randomized study used experienced open-source developers wor
 
 The smallest defensible comparison starts with tasks you would take even if you were not writing the article. Define acceptance in advance, before seeing any tool output. Record time spent understanding the issue, time to first plausible patch, active validation and rework, and elapsed time until the patch is ready for review. Record external wait separately. A developer using two background agents should log both their own active work and elapsed time. Counting two overlapping five-minute agent jobs as ten minutes of human time makes the comparison hard to interpret.
 
+## Four clocks and a cost log
+
+Track **first runnable diff**, **author active time**, **ready for review**, and **accepted change** separately. The first runnable diff might merely compile or satisfy one local repro case. Author active time covers task setup, reading generated output, editing, verification, and talking through review feedback. Ready-for-review elapsed time includes blocked waits on tests or tools where the author may be doing something else. Accepted change adds handoff, queue time, review, and second rounds. A model can make one clock better and another worse. Decide ahead of time which clock is the primary outcome, and report the others to explain the difference.
+
+For example, take two ten-minute jobs that agents can execute in parallel. One developer spends 3 minutes setting up both, does unrelated work for 10 minutes, then spends 12 minutes reading and testing the results. The developer’s recorded active time is 15 minutes, the elapsed time is 25, and the jobs jointly consume 20 agent-minutes. Label the units in your table. A team that can fill the waiting time with other useful work can rationally choose that approach even if an individual issue spends longer in progress. A deadline-driven owner may care more about the 25-minute wall clock than the active work saved.
+
+Record direct costs such as API charges and billed CI minutes, and count review requests and changes requested separately. If two conditions produce accepted patches at the same elapsed time, one might result in more predictable work for reviewers or generate more commits you decide to support later. The DORA AI-assisted development report puts workflow context alongside adoption. It is a useful engineering discussion of how team practices relate to outcomes, with a different design and unit of analysis from METR’s randomized task experiment. [DORA, *State of AI-assisted Software Development*](https://dora.dev/research/2025/dora-report/)
+
+## How an unfinished task changes the story
+
+Before assignment, divide the backlog into task families such as UI bug, migration, test repair, or documentation. Match pairs within those groups using triage evidence such as the number of affected components, likely reviewer, comparable acceptance checks, and whether an upstream decision is pending. Pairing every small assisted task with an unassisted task that touches two shared services can create a speedup before anyone opens an editor. Preserve the pre-assignment task descriptions so readers can inspect the matches.
+
+Suppose four tasks in each condition have a 60-minute cap. In one arm, completion times are 15, 25, and 35 minutes, with one unfinished task. In the other they are 20, 30, 40, and 50 minutes. The median among finishes favors the first arm by ten minutes, but it also finishes fewer tasks. Show both fractions and time limits. If the main goal is reliable delivery by an hour, the second condition is ahead on that outcome. Changing the completion threshold after seeing the numbers makes interpretation harder.
+
 ## Eight fake pairs that expose the trap
 
 ![Figure showing eight synthetic assisted-minus-unassisted comparisons with uniformly faster first patches but mixed differences at acceptance.](/assets/research-2026/agents-algorithms/pr-productivity.webp)

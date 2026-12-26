@@ -28,6 +28,26 @@ In the local experiment, a diagonal toy gradient has 24 singular values spread g
 
 The toy curve shows why iteration count, scaling, precision, and choice of polynomial matter. Two implementations may reshape the smallest directions differently while still producing a useful update. The metric for a language model remains held-out loss at a fixed resource budget.
 
+## Read the update spectrum as a diagnosis
+
+Take the diagonal matrix with entries 4 and 1. Applying the exact polar transform gives diagonal entries 1 and 1. That does not mean training updates all parameters equally. It means the two singular directions of this particular matrix are equalized by the ideal transform. Rotate the original matrix on the left and on the right, and its large direction can extend across many parameters. An elementwise rule will see a new pattern of entries while the polar factor follows the rotated direction. Actual Muon-style updates add momentum and approximate the transform. Near-zero singular directions, update scaling and iteration coefficients can all change the behavior relative to the ideal diagonal example. [PyTorch Muon API and algorithm](https://docs.pytorch.org/docs/main/generated/torch.optim.Muon.html)
+
+This helps explain why comparing one learning rate is no more useful than comparing one batch size. A nominal step size multiplies different update distributions. Keep a few layer-level measurements beside the loss curve. Per-layer update RMS divided by parameter RMS is useful for seeing whether one group moves much faster. Gradient clipping frequency shows whether the setup modifies the raw input before the optimizers even touch it. Singular-value snapshots of a few matrices can illuminate the intended mechanism, but do not run an expensive decomposition on every step and unknowingly measure the profiler.
+
+## Three budgets can name three different winners
+
+Imagine two fictional optimizers aiming at loss 2.4. A reaches it after 10,000 updates at 160 ms each. B reaches it after 8,800 updates at 205 ms each. At the same tokens per update, B used 12% fewer tokens. Its elapsed time was **1,804 s** versus **1,600 s** for A. Change the machine or overlap the extra optimizer work, and the wall-clock ordering can flip even if the token result survives. The useful comparison reports both axes and the time spent actually tuning them. It also says what the two runs do if the loss target is never reached.
+
+At larger scale, consider where the matrices live. A matrix-wide transform is easiest when the optimizer has a useful local copy. Depending on the sharding scheme, the infrastructure may need communication or work partitioned along a matrix dimension. That implementation choice changes step time, peak memory and scaling. A single-device benchmark mostly informs researchers choosing an optimizer on one device. A deployment benchmark should report the collective schedule beside optimizer timing. [PyTorch and DeepSpeed engineering write-up](https://pytorch.org/blog/using-muon-optimizer-with-deepspeed/)
+
+## Build a comparison with a stopping rule
+
+Use a fixed restart procedure, a training seed list and a fixed number of development trials per method. Log the exact parameter groups, learning-rate schedule, decay implementation, gradient accumulation and precision. Use the same number of checkpoint evaluations for both. On a graph of held-out loss versus time, show the variation across paired seeds and the first sustained crossing of the threshold, rather than handing the prize to the first noisy dip. Report numerical failures and skipped steps as part of the outcome.
+
+A respectable negative result could say “on this model the update needed fewer tokens, but the optimizer step made it slower to reach the loss target.” That explains which part could improve on different hardware. It also leaves room to test whether an easy-to-try optimizer setting moves the same final metric more cheaply than a new matrix update.
+
+Report the held-out examples and tokenizer used when a small experiment moves from a scalar cross-entropy target to a task claim. Lower validation loss from matched training data gives a meaningful optimization signal. It says much less about whether a decoder now tracks a long chain of references or generates a valid edit. That next question requires the same downstream evaluation for both arms, using checkpoints chosen by the rule you declared before training.
+
 ## Use a comparison that can fail
 
 The [Xeon-1 training report](/blog/training-xeon-1-a-493m-parameter-llm-from-scratch/) has a smoke-run design that can be adapted into a paired optimizer test. Start with a smaller decoder, a frozen tokenizer and data order, and a fixed deployment environment. For each seed, start both arms from identical weights. Use AdamW for embeddings and normalization vectors in both arms, and swap the eligible matrices to Muon in the experimental arm. Disclose optimizer parameter groups, weight decay semantics, schedule shape, precision, and coefficient selection.

@@ -33,3 +33,27 @@ Compare whether the agent saw the relevant rule **before the first edit**, wheth
 ## Let the rules earn their place
 
 A three-line instruction about a public contract can pay for itself in every relevant task. A long copied manual may take space from the actual problem. The small hybrid worth testing is to keep paths, entry points, and hard repository constraints easy to discover and use a skill for workflows that need a richer procedure. The important metric is how often the right information shows up just before the decision that needs it.
+
+## Three kinds of instructions, three delivery costs
+
+A repository rule can be an invariant, a pointer, or a procedure. An invariant describes something that must hold wherever a relevant change happens, such as “published URLs retain a trailing slash.” The executing agent should see it before editing a public route. A pointer tells the agent where the canonical explanation lives, such as a short entry directing readers to the site's URL contract. A procedure lays out a longer sequence with inputs and verification, such as making and checking an export for a scheduled release. Those three shapes need different treatment even when they use the same Markdown under the hood.
+
+For the RSS example, a two-line repository index could identify the canonical timestamp helper and the existing tests for UTC conversion. Embed only the invariant that applies across the repository. A skill can hold the longer workflow for auditing date-related output across the feed, sitemap, and post pages. The Agent Skills specification describes progressive disclosure. A loader can expose a name and description at discovery time, then fetch the main instructions and optional reference material as needed. If a runner uses only the name before deciding, detailed phrases buried in reference files cannot help that first choice. [Agent Skills specification](https://agentskills.io/specification#progressive-disclosure).
+
+Trace the first appearance of the relevant information, rather than assuming that a file visible in the repository came through the harness. A concrete row could look like this:
+
+| Step | Relevant evidence available | Decision |
+| --- | --- | --- |
+| Initial context | Feed and sitemap use the shared UTC helper | Searches for that helper |
+| File read | The changed presentation path converts local time independently | Edits only the presentation path |
+| Validation | Regression fixture crosses midnight UTC | Confirms output date and unchanged ordering |
+
+Now replay from the same commit with only the skill name initially visible. If the first edit touches the schema, the root cause might be weak discoverability. If the agent finds and reads the rule in both runs and still edits the schema, investigate rule clarity, relevance, and authority before changing the format.
+
+## Use a factorial test to avoid blaming the wrong thing
+
+The three-condition comparison above is a good first pass. Add a second experiment with two factors you can independently control: early delivery and instruction size. Write one short rule plus a longer note with several surrounding details. Test each delivered at startup and each offered on demand. Keep the wording of the critical rule exactly the same. Include tasks phrased without the apparent trigger words, and keep the substantive behavior check hidden from the change loop. In some conditions, the differences may disappear because the agent already knows the convention.
+
+Record rule delivery before edit, rule compliance in the diff, final test result, time to first correct edit, and token counts on both relevant and neutral tasks. A larger context bill on neutral tasks is a real downside of always loading broad instructions. The detailed note may still pay for itself when it gives the agent a tested sequence in a specialized workflow.
+
+Finally, give the instructions an owner and a point of verification. A rule that continually claims everything must be done with a removed helper is worse than silence. Link the short rule to a test name, and update both in the same change when a convention moves. The practical output of the experiment is a smaller, better placed set of guidance, with enough trace evidence to show why it belongs there.
