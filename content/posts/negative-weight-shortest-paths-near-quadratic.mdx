@@ -1,0 +1,41 @@
+---
+title: "What Near-Quadratic Shortest Paths Mean for Negative Edges"
+description: "A 2026 dense-graph preprint and a reproducible experiment with shortcuts, negative edges, and vertex potentials."
+date: "2026-12-26"
+tags: ["Algorithms", "Competitive Programming", "Graph Theory"]
+kanji: "負"
+accent: "blaze"
+cover: "/assets/research-2026/agents-algorithms/negative-shortest-paths.webp"
+---
+
+Take a graph with three edges. From S to A costs 2. From S to B costs 5. From B to A costs −4. The direct route to A looks finished at distance 2, until B reveals a route of total cost 1. That is the exact place where Dijkstra’s standard settling argument breaks. A later edge can undo every intuition you built from a nonnegative prefix.
+
+Negative costs can encode credits, rebates, or changes in a score along a route. The goal is still to find exact single-source distances. If a reachable negative cycle exists, walking around it repeatedly can push the cost arbitrarily low for vertices downstream of that cycle. A practical algorithm must account for this rather than trusting that every loop costs something positive.
+
+## Why dense graphs were a hard case
+
+Bellman–Ford relaxes all edges repeatedly. For a graph with no reachable negative cycle, a shortest path can be chosen simple and uses at most $$n-1$$ edges. One full relaxation pass extends the guaranteed number of usable edges by at least one. The textbook worst-case time is $$O(nm)$$. For a dense directed graph with $$m=\Theta(n^2)$$, that is cubic, even though describing the input already takes quadratic space.
+
+A 2026 preprint by Sanjeev Khanna and Junkai Song gives a randomized $$n^{2+o(1)}$$ algorithm with high probability for directed graphs with arbitrary real edge weights. That is nearly linear in the size of a fully dense explicit input. The result comes from reducing the number of negative-edge hops that need to be dealt with and using auxiliary Steiner vertices to represent shortcuts compactly. It builds on previous improvements for real weights. The label real matters because earlier near-linear results for certain integer-weight formulations rely on additional structure. [Khanna and Song preprint](https://arxiv.org/abs/2602.16638) · [Technical details and related work](https://arxiv.org/html/2602.16638v1)
+
+## Count troublesome hops
+
+In the paper, a hop is a negative edge. If you already know distances allowing at most $$h$$ negative edges, one extra round can cross a negative edge and then extend through all available nonnegative edges. That extension can use a Dijkstra-style search with the new distance values as starting labels. When a path fragment can be replaced by an equivalent shortcut, an algorithm may reduce how many troublesome hops it must process.
+
+The obvious implementation stores a shortcut for every relevant endpoint pair. That can swamp the advantage on dense neighborhoods. The preprint uses auxiliary vertices to encode large collections of shortcuts in a shared structure and maintains conditions that control their growth. A correctness check needs both directions. An encoded route must correspond to a walk with the right cost in the original graph, and the useful original walks must still have representations. Saving memory by inventing a path with a lower cost would invalidate the distances.
+
+## A potential experiment you can run locally
+
+![Complete directed graph experiment showing many negative original edges, zero negative reweighted edges, and distance agreement with Bellman–Ford.](/assets/research-2026/agents-algorithms/negative-shortest-paths.webp)
+
+A vertex potential gives an algebraic check on why an apparent change to each edge need not change which route is shortest. Define
+
+$$
+w'(u,v)=w(u,v)+\phi(u)-\phi(v).
+$$
+
+When you add these terms along a path from $$s$$ to $$t$$, all interior potential terms cancel. Every route from $$s$$ to $$t$$ shifts by exactly $$\phi(s)-\phi(t)$$, and every cycle keeps its original weight. If you can supply a potential that makes every transformed edge nonnegative, you can use Dijkstra on the transformed graph and recover original distances.
+
+The fixture starts with positive integer weights in complete directed graphs, picks seeded vertex potentials, and uses the inverse transformation to generate a graph that contains negative edges and cannot have negative cycles. With 128 vertices we measured 16,256 edges, including 5,044 negative ones before reweighting. All 128 recovered distances agreed with Bellman–Ford. The known generator supplies the potential, so this checks the algebra and a reference implementation. It does not solve the problem of finding a valid potential on arbitrary inputs, and it does not reproduce the preprint’s shortcut algorithm. [Download the seeded verification and figure generator](/assets/research-2026/agents-algorithms/reproduce.py).
+
+A useful next experiment is to remove that hint, generate explicit cases with reachable and unreachable negative cycles, and check the behavior of your reference implementation before benchmarking. For problems on a DAG, topological relaxation can already handle negative edges without any potential. For general contest inputs use the constraints in the actual statement to decide what to implement. The research result answers a different question: how close you can get to the cost of simply reading a large, dense graph when the edges have arbitrary real weights.

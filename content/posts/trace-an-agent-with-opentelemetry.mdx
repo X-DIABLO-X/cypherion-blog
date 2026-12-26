@@ -1,0 +1,37 @@
+---
+title: "Where Did the Agent’s 30 Seconds Go?"
+description: "Use OpenTelemetry and a critical-path trace to separate model latency, tool latency, repeated calls, and useful parallel work."
+date: "2026-12-26"
+tags: ["AI Agents", "OpenTelemetry", "Observability"]
+kanji: "波"
+accent: "blade"
+cover: "/assets/research-2026/agents-algorithms/agent-traces.webp"
+---
+
+Two agent runs finish in about eleven seconds. In the first, one model call accounts for almost all of it. In the second, the model is quick, but the agent reads three documents in sequence, waits for a result, retries, and asks the model to summarize the same material twice. A timer around the whole run gives those requests the same number. It gives an engineer two completely different problems.
+
+A trace records the operations that took place, how long each lasted, and how they fit together. For an agent, the object to trace is usually the run. Under it you can record model requests, retrieval, calls to local or remote tools, retries, and handoffs. You can then ask which operations determine when the run can finish, and which merely consume capacity while somebody else is waiting.
+
+## Name the things you can actually observe
+
+Use one span for a concrete operation with a start and an end. Put aggregate token usage on provider spans when usage data is actually reported. Link an invoked tool to its own tool span using the call identifier available from the runtime. Record retries as distinct attempts inside a parent that represents the logical operation, or use sibling attempt spans tied to the same logical ID. Either pattern can work if it makes one failed request and its replacement distinguishable.
+
+OpenTelemetry’s 2026 instrumentation write-up explains how its team checks generated instrumentation against its GenAI semantic conventions with Weaver. They found that conformance requires more than exact attribute names. A framework’s “task,” “crew,” or callback has to be mapped to the actual boundary the application can observe. An SDK that invokes a separate process can expose events at the boundary while leaving the work inside opaque. That difference should be visible in the telemetry. [OpenTelemetry’s instrumentation write-up](https://opentelemetry.io/blog/2026/agent-harness-genai-instrumentation/) · [GenAI semantic conventions repository](https://github.com/open-telemetry/semantic-conventions-genai)
+
+One practical naming rule is to label tool operations with stable names and keep request-specific identifiers as attributes only when they are needed for trace correlation. Model inputs and tool responses can contain customer data. Start with timing, tokens, tool names, and an outcome. Treat content capture as a separate policy decision. Check storage cardinality and retention before turning on a large set of labels.
+
+## The trace that shows what changed
+
+![Waterfalls for an illustrative agent run showing sequential reads finishing in 1,040 milliseconds and overlapping reads finishing in 860 milliseconds.](/assets/research-2026/agents-algorithms/agent-traces.webp)
+
+The figure is a small schedule simulation. Planning takes 300 ms, two independent local reads take 220 ms and 180 ms, and the final model phase takes 340 ms including the modeled retry. The serial layout totals 1,040 ms. Starting both reads after the plan changes their combined contribution from 400 ms to 220 ms, and the run ends after 860 ms. Both schedules have 1,040 ms of summed work. The 180 ms wall-time change comes entirely from overlap.
+
+That distinction matters when traces are aggregated. Adding child spans measures work when spans represent distinct operations. It does not measure elapsed time when spans overlap. In a parent that also measures the lifetime of its child spans, summing across levels can count the same elapsed interval more than once. Start with the root’s duration and follow dependencies to identify the critical path. Two tool spans with the same parent can still depend on each other, so record handoff dependencies or derive them from the scheduler when interpreting concurrency.
+
+## Reproduce, then instrument the real workload
+
+The figure generator computes and asserts the two expected wall times. For a real follow-up, make two independent read-only fixtures and instrument serial and concurrent runs. Drive both variants with the same input IDs and model settings. Measure total wall time, root p95, model latency, per-tool p95, outcome, retry count, and verified output quality. Repeat with a warm cache and a cold cache. For streamed responses, record time to first output and time to verified completion separately. [Download the trace-schedule fixture and figure generator](/assets/research-2026/agents-algorithms/reproduce.py).
+
+Keep your first trace cheap to inspect. A local span exporter is enough to verify nesting and attributes before wiring production ingestion. After you have a trace that agrees with the application’s logs, pick one slow branch and alter one thing. Batch two requests, cache a repeated read, or remove a redundant resummarization. Compare the percentiles under a representative load because the improvement you see in one clean run may disappear once the tools share a saturated connection pool.
+
+A trace becomes useful when it tells you where to stop optimizing. If almost every run spends its time waiting for external reads, lowering the model’s median decode time may barely change what a reader experiences. The trace puts both numbers in the same frame.

@@ -1,0 +1,45 @@
+---
+title: "When an MCP Tool Catalog Becomes the Prompt"
+description: "A synthetic benchmark compares eager tool schemas with discovery-first prompts and lays out how to test routing accuracy."
+date: "2026-12-26"
+tags: ["AI Agents", "MCP", "Developer Tools"]
+kanji: "索"
+accent: "blaze"
+cover: "/assets/research-2026/agents-algorithms/mcp-catalog.webp"
+---
+
+A project assistant starts with four tools. It can list releases, search documentation, read project notes, and look up a build report. By the time several teams adopt it, every product has its own list, search, read, and summarize methods. The catalog is more capable. The prompt has also acquired a manual that most requests will never need.
+
+The Model Context Protocol gives a client a way to discover named tools, read their schemas, and call them. In the July 2026 specification, `tools/list` supports pagination and specifies deterministic ordering as a recommendation for reliable caching. The protocol describes what a server can expose to the client. The client or its harness decides which definitions reach the model’s context on a particular turn. [MCP tool specification, July 2026](https://modelcontextprotocol.io/specification/2026-07-28/server/tools)
+
+## Three ways to reveal the catalog
+
+An eager harness sends every relevant tool definition at the start. That is simple and can be fast for a small, stable set. It keeps all candidate tools visible in one model call and can benefit from prompt caching. It also makes routing harder to debug when many tools have nearly identical names.
+
+A discovery-first harness sends a few tools for searching or narrowing the catalog, then introduces the schemas the model needs for the task. It buys a smaller initial prompt by adding a retrieval decision and usually another round trip. A poor search result creates a hard failure if the target tool never becomes visible.
+
+Cloudflare’s 2026 Code Mode is one implementation of progressive disclosure. Its published server exposes a search and an execution surface while keeping the full API description outside the model’s initial context. The important architectural boundary is between what exists on the server and what needs to be visible on one turn. The local experiment below uses fixed read-only fixture data and does not execute model-generated code. [Cloudflare Code Mode](https://blog.cloudflare.com/code-mode-mcp/)
+
+## Count the schema bytes first
+
+![Line chart comparing 18,065 bytes for 128 eager tool schemas against 720 bytes for a fixed two-tool discovery surface and three selected schemas.](/assets/research-2026/agents-algorithms/mcp-catalog.webp)
+
+I generated 128 synthetic tool definitions from eight domains and sixteen actions. Each definition has a name, a short description, and one optional string field. In the eager condition, the script serializes the entire catalog at each tested size. In the discovery condition, it serializes two fixed tool declarations and three returned schemas. The three candidates are fixed here because this experiment measures representation size, not retrieval quality.
+
+| Available tools | Eager schema bytes | Discovery plus three schemas |
+| ---: | ---: | ---: |
+| 8 | 1,137 | 720 |
+| 32 | 4,573 | 720 |
+| 128 | 18,065 | 720 |
+
+These numbers are compact UTF-8 JSON bytes, measured with the same serializer. They are not tokenizer counts, API billing data, or inference latency. Real tool descriptions can be much longer, and a vague request may require several discovery rounds. Stable tool lists can also be cached, which may lower billed input cost without changing what the model sees. [Download the schema-count fixture and figure generator](/assets/research-2026/agents-algorithms/reproduce.py).
+
+## Build a retrieval test that can fail
+
+Create a question set where the correct operation is known independently of the model. Include requests that name the tool directly, requests that use synonyms, and requests where two actions share the same noun. If users typically ask by document title, make sure some tasks require resolving the title before choosing a tool.
+
+Compare at least three conditions with the same model and decoding settings. Start with the eager catalog, a lexical search that returns three candidates, and a retrieval variant that returns a larger set when the match is ambiguous. Keep every tool read-only over test reports so a mistaken call has an observable failure rather than a side effect. Audit the tool name and arguments as well as the final answer. A plausible response can conceal a run that used the wrong source.
+
+Measure candidate recall, correct tool-and-argument rate, p95 latency, total input tokens, and success per task. Candidate recall tells you whether the intended operation was ever shown to the model. Conditional selection accuracy tells you whether the model could pick it once shown. When a question needs several tools, count whether all required schemas were retrieved at the points they were needed.
+
+The crossover is workload-dependent. A small stable catalog may favor eagerness. A large, unevenly used catalog may pay for discovery in fewer turns than expected. The useful output is a curve showing where context savings outweigh additional interaction without making the right operation harder to find.

@@ -1,0 +1,42 @@
+---
+title: "What a Tiny Heuristic Search Teaches About AlphaEvolve"
+description: "A reproducible bin-packing experiment shows what a search loop can discover and how easily a strong baseline can win."
+date: "2026-12-26"
+tags: ["Algorithms", "Optimization", "AI Agents"]
+kanji: "探索"
+accent: "blaze"
+cover: "/assets/research-2026/systems/packing-cover.webp"
+---
+
+My favorite result from this experiment is a tie. I gave two search procedures a budget of 16 evaluations to improve a bin-packing heuristic. One sampled configurations at random. The other kept the best candidate and explored neighboring configurations. Both ended up matching a baseline that took a few lines to write. A search loop can do useful work and still owe its best result to the choices that were already in its design.
+
+Google DeepMind’s AlphaEvolve combines model-proposed code changes, automated evaluators, and evolutionary selection. Its research report covers a range of optimization tasks and its later account discusses follow-on applications. I wanted to isolate the feedback loop on a small problem where every answer can be checked and a strong baseline is cheap. The experiment here mutates parameters in a fixed heuristic. A model-proposed branch is a follow-up below. [AlphaEvolve technical report](https://arxiv.org/abs/2506.13131) · [DeepMind’s follow-up](https://deepmind.google/blog/alphaevolve-impact/).
+
+## Put the evaluator in charge
+
+The task is to pack 160 integer-sized items into capacity-100 bins and minimize the number of bins used. For each instance, the sum of item sizes divided by 100, rounded up, gives a lower bound. A total of 250 units requires at least three bins, although incompatible item sizes can make three unattainable.
+
+A useful baseline is **first fit decreasing**. Sort items from largest to smallest. For each one, use the first bin with sufficient capacity, or open a new bin. Placing awkward large items early often leaves more ways to fill the remaining gaps. The candidate family varied three decisions. It sorted within windows of different sizes, optionally grouped nearby sizes into buckets, and chose between first fit and the tightest valid fit. The fixture maintains remaining capacity explicitly, so any candidate using this representation has to place each item once and respect the cap. A model writing its own solver would need an independent verifier that checks these constraints.
+
+The training score was mean bins per instance on 32 generated cases. I kept another 32 cases from the same generator and 32 from a different mix of item sizes out of all selection decisions. The parent-and-neighbor search started with first fit decreasing and changed one setting at a time when possible. Random search sampled the same 50 possible configurations. Both strategies selected on the training split after 16 evaluations.
+
+## A tie has information in it
+
+![Best training score over 16 evaluations and mean held-out bins for the baseline, random sample, and parent-neighbor search.](/assets/research-2026/systems/packing.webp)
+
+| Method | Train | Holdout | Shifted |
+| --- | ---: | ---: | ---: |
+| First fit decreasing | 67.72 | 69.31 | 80.47 |
+| Random search winner | 67.72 | 69.31 | 80.47 |
+| Parent-and-neighbor winner | 67.72 | 69.31 | 80.47 |
+| Volume lower bound | 66.34 | 67.09 | 77.84 |
+
+Random search reached the baseline score on its second evaluation. It picked tightest fit with full sorting, which tied on the reported means. Local search remained at first fit decreasing. Its strong starting point and one-setting moves limited the value of its extra calls. This is one seed and one narrow family. It says that searching **this** configuration space failed to improve **this** baseline. It also shows why displaying a downward curve from a weak starting point tells only half the story.
+
+Run `python experiments.py packing` to reproduce the results. The score and selection paths are deterministic. The report stores per-method curve values, the selected settings, and the withheld split averages. The shifted dataset widens the gap between the selected method and the volume lower bound. Determining how much of that gap is achievable would require an exact solver for smaller instances or a tighter lower bound. [Download the experiment script](/assets/research-2026/systems/experiments.py).
+
+## Give a model one fair advantage
+
+For a second experiment, let the model propose a new ordering or a bounded repair step. Give it training instances and error messages from the verifier. Keep the holdout out of its prompt and feedback. Compare three arms: fixed first fit decreasing, random selection from a prewritten family of repair operators, and model-proposed repairs. Use the same number of scorer calls in each arm and report total model time and cost alongside them. Run the search on several seeds, then score the frozen winner exactly once on the holdout.
+
+The most interesting model proposal would be a move the original parameter grid could never express, such as moving two items together to empty a nearly empty bin. That makes the post about an actual algorithmic idea rather than who spent the most calls optimizing a proxy.

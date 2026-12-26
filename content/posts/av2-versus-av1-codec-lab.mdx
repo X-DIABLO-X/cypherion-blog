@@ -1,0 +1,45 @@
+---
+title: "What It Takes to Compare AV2 and AV1 on an HLS Pipeline"
+description: "A six-point codec lab turns the first public SVT-AV2 release into a reproducible comparison, with a separate plan for streaming compatibility."
+date: "2026-12-26"
+tags: ["Video", "Systems", "Benchmarks"]
+kanji: "映像"
+accent: "blaze"
+cover: "/assets/research-2026/systems/av2-cover.webp"
+---
+
+An encoder can produce a smaller file and still be a bad addition to a streaming ladder. Viewers have to be able to decode the stream. The packager needs valid initialization fragments and predictable segment boundaries. During a switch, the player needs to know which rendition it can open and whether the timeline still lines up. The first question to ask about AV2 is whether it buys enough compression on your content to justify investigating those other questions.
+
+AOMedia announced public availability of SVT-AV2 in December 2026, alongside an update to SVT-AV1. I wanted a comparison small enough to repeat on a laptop, and strict enough to distinguish the encoded file from the pixels a decoder actually returns. The resulting fixture has six operating points on one synthetic clip. It is the start of an HLS Engine experiment, where the encoder is one stage of the pipeline. [AOMedia announcement](https://aomedia.org/blog%20posts/AOMedia-Software-Implementation-Working-Group-Closes-Out-2026-with-Two-Major-Releases/) · [SVT-AV2 release](https://github.com/AOMediaCodec/SVT-AV2/releases/tag/v0.1) · [HLS Engine walkthrough](/blog/hls-engine-fail-closed-video-pipeline/).
+
+## The number printed after CRF is not a quality measurement
+
+Constant rate factor, or CRF, asks an encoder to manage quality across a clip while varying bitrate with the difficulty of the frames. Its numeric scale belongs to the implementation, and two encoders can use different units, presets, and allocation policies. Compare the outputs on measured axes. How many bits did they use per second of source material? What quality do the decoded frames have relative to the same reference? How long did it take to produce each file?
+
+At an equal measured bitrate, the curve that reconstructs the clip better has an advantage on that clip and metric. At an equal quality, a smaller stream needs less transfer and storage. Either interpretation requires overlap between the measured operating points. Sweeping three quality settings per codec is enough to teach the method. It is too sparse to fit a reliable aggregate bitrate-saving claim.
+
+The lab uses PSNR as a straightforward pixel-error measure. For maximum sample value $$M$$ and mean squared error $$E$$ between two aligned frames, PSNR is $$10\log_{10}(M^2/E)$$. Larger is better on that measure. A smoother image can earn a different score from the one a viewer would prefer, especially on texture or edges. A production comparison should retain per-scene perceptual and visual checks alongside pixel error. [FFmpeg PSNR filter](https://ffmpeg.org/ffmpeg-filters.html#psnr) · [Netflix VMAF project](https://github.com/Netflix/vmaf).
+
+## Run the six-point lab
+
+The generated source is 48 frames of FFmpeg testsrc2 at **320 × 180**, **24 fps**, and **8-bit YUV 4:2:0**. The AV1 path uses FFmpeg’s libaom wrapper, with CRF 28, 40, and 52 and CPU preset 6. The AV2 path uses a Windows scalar build of SVT-AV2 v0.1, with CRF 105, 155, and 205 at preset 5. Both request a 48-frame GOP. The AVM reference decoder handles AV2. The script validates the raw decoded byte counts and runs the same FFmpeg PSNR filter against the original for both codecs. Container-inclusive bitrate uses measured IVF length and exactly two seconds of source.
+
+![AV1 and AV2 bitrate–quality and bitrate–encode-time curves for the same two-second synthetic clip.](/assets/research-2026/systems/av2.webp)
+
+*One synthetic clip, one timing per setting, and different encoder implementations. Encode time includes process startup and file creation. The AV2 timing is for the scalar build and is not a codec-level speed comparison.* [Results](/assets/research-2026/systems/video-results.json) · [Download the lab](/assets/research-2026/systems/measure-codecs.py).
+
+The middle AV2 point decoded at **38.88 dB** from a **74.8 kb/s** IVF stream. That sits between the two lower-rate AV1 points at **36.63 dB, 47.1 kb/s** and **41.56 dB, 101.6 kb/s**. The test confirms that both streams decode to the expected frame count and gives a bitrate range in which to add more matched-quality points. The slow AV2 build is also visible in the wall-time panel. Retest with optimized builds before putting a number on the encoding cost.
+
+Build the tagged SVT-AV2 encoder and AVM decoder using their upstream instructions. Give the lab both executables and a version of FFmpeg with libaom enabled. The script generates the clip and cleans up its scratch files.
+
+~~~sh
+python measure-codecs.py --encoder /path/to/svtav2 --decoder /path/to/avmdec
+~~~
+
+The tests use a tiny, predictable chart with moving edges and little resemblance to film grain, sports, screen sharing, or camera noise. For a larger comparison, sample several clips per category, record the exact build flags and encoder preset, and repeat every timing point. Test both codecs against the same keyframe and segment constraints. Report an aggregate rate-distortion comparison only across an explicit range that both curves cover. Keep the clips and intermediate outputs available to inspect. [SVT-AV2 build instructions](https://github.com/AOMediaCodec/SVT-AV2/tree/v0.1) · [AVM reference implementation](https://github.com/AOMediaCodec/avm/tree/v1.0.0).
+
+## An IVF file is only the first gate
+
+The lab produces IVF files and decodes them offline. HLS needs a packaging and playback experiment of its own. Check the media container and codec signaling first. Then verify that segments begin at appropriate random access points and align with the rest of the ladder. Test audio selection, seeking, and switching under constrained throughput. Try a device with a working decoder and one that needs a fallback. Instrument startup time, failures after selecting a rendition, and stalls following switches.
+
+For HLS Engine, the fastest way to learn is to leave the current default ladder in service and evaluate one separate experimental rendition on hardware and players you can name. An encoder test tells you whether to attempt that trial. Actual stream startup and switching determine whether the new rendition belongs in a release.

@@ -1,0 +1,43 @@
+---
+title: "DFlash and the Tokens That Survive a Draft"
+description: "A block-diffusion drafter can propose tokens in parallel. Acceptance depth and verification time decide how much speed comes back."
+date: "2026-12-26"
+tags: ["AI Research", "Inference", "Language Models"]
+kanji: "予測"
+accent: "blade"
+cover: "/assets/research-2026/inference/cover-dflash.webp"
+---
+
+A code completion often starts with tokens the model barely has to think about. It may know how to indent the next line, close a parenthesis, and repeat a variable name. In ordinary autoregressive decoding, each of those tokens still takes its own sequential model pass. Speculative decoding gambles that a smaller model can guess a useful prefix and a larger one can check the guess together. The gamble has two costs, draft generation and verification, and pays only for the longest prefix that survives. [Speculative decoding paper](https://proceedings.mlr.press/v202/leviathan23a.html)
+
+DFlash changes how the guess is generated. Instead of asking a small autoregressive drafter to do the same sequential job faster, its lightweight block-diffusion model proposes a block in one forward pass. It uses context features from the target model to make those parallel drafts closer to what the target will accept. [DFlash, ICML 2026](https://proceedings.mlr.press/v306/chen26bv.html)
+
+## One mismatch stops the prefix
+
+For greedy decoding, imagine the target would write tokens A, B, C, D and the draft proposes A, B, X, D. The target can keep A and B, then emit its own C. The draft's D was conditioned on a prefix containing X. It's no longer safe to keep just because the surface token happened to match what the target would write later. Verification recovers the original target behavior by following the accepted prefix. Stochastic decoding has a different acceptance and correction rule, so this simple greedy example isn't an implementation of sampling.
+
+Suppose each successive draft token matches with independent probability $$p$$ conditional on reaching it. At position $$j$$ the probability of accepting that far is $$p^j$$. With a draft of $$k$$ tokens, the expected number emitted by a round in this simple model is
+
+$$
+1 + \sum_{j=1}^k p^j.
+$$
+
+The extra one is the target's correction upon rejection, or the target's next token if the full block matches. Ignore end-of-generation for this model. With eight proposals, the expected output is 1.538 tokens per round at a 35% match rate and 6.126 at 90%. Eight proposal slots have very different value in those regimes.
+
+![Expected output tokens per speculative round for draft sizes of two, four, and eight across match probabilities.](/assets/research-2026/inference/dflash.webp)
+
+*The curves come from the independent-match model. They model accepted throughput per verification round, with no GPU time in the equation.*
+
+## Acceptance and milliseconds belong in the same chart
+
+A local Monte Carlo run simulated 100,000 rounds per match rate, using seed 81. The eight-token case returned means of 1.535, 2.796, and 6.141 tokens at match probabilities of 0.35, 0.65, and 0.90. These closely followed the analytical values of 1.538, 2.798, and 6.126. Actual model tokens are correlated and match probabilities vary with position and context, so acceptance depth from an instrumented runtime is the better input for engineering decisions. [Simulation code](/assets/research-2026/inference/reproduce-figures.py)
+
+The time cost is roughly draft time plus verification time plus orchestration overhead. If those add up to 50 ms and the ordinary decode step is 20 ms, a round needs to emit more than 2.5 tokens to break even in that simplified picture. A long block can improve accepted depth but also cost more to verify. DFlash's paper reports over 6× lossless acceleration in some of its measurements and speedup increases relative to its EAGLE-3 baseline. Compare those results at the reported models, output lengths, batch sizes, and software settings before generalizing. [DFlash evaluation](https://arxiv.org/abs/2602.06036)
+
+## A benchmark worth running
+
+Use one target checkpoint with compatible draft weights and three categories of fixed prompts. Repeated code syntax makes a useful easy regime. Open-ended prose and short contest-style explanations offer different acceptance profiles. Run ordinary greedy decoding and speculative decoding for each, warm the kernels, then verify token-for-token equality on the outputs. Log accepted prefix depth, draft and verification time where instrumentation exposes them, and wall time per emitted token. Report end-to-end latency alongside decode-only measurements and compare equivalent output lengths. Repeat at two concurrency levels to see whether the verifier is still cheap when the device is busy.
+
+The metric that would convince me is a histogram of accepted depth with elapsed time overlaid. It tells us how much of the new work ever came back as useful output.
+
+[DFlash implementation](https://github.com/z-lab/dflash) · [EAGLE-3 paper](https://arxiv.org/abs/2503.01840)

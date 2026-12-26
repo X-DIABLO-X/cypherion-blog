@@ -1,0 +1,43 @@
+---
+title: "The Best Coding Model Depends on the Dollar Cap"
+description: "Compare frontier models by accepted patches at a fixed cost, with a reproducible budget curve and a reviewable task protocol."
+date: "2026-12-26"
+tags: ["Language Models", "Evaluation", "Developer Tools"]
+kanji: "予算"
+accent: "blaze"
+cover: "/assets/research-2026/evaluations/budget-cover.webp"
+---
+
+A patch that costs nine cents and passes review can be the right answer even if another model would have written a prettier one for a dollar. The reverse is true when a developer spends twenty minutes untangling the cheap patch. A useful model comparison needs a cutoff before it starts. How much can the system spend, and what exactly counts as finished?
+
+Large benchmark suites provide valuable context. Artificial Analysis, for example, introduced more private test sets and multi-step knowledge work in an update to its Intelligence Index. An engineering team still needs a more specific study when its decision is about the next dollar spent on a concrete class of tasks. The benchmark has to include the failures that never deliver a patch. [Artificial Analysis index methodology](https://artificialanalysis.ai/articles/artificial-analysis-intelligence-index-v4-2).
+
+## Measure the whole attempt
+
+For a model charged by token, sum billable usage separately for uncached input, cached input, output and any separately charged operation. Record what the provider actually classified. Counting an entire repeated prompt at its nominal input price can overstate the bill when a cache is active. Counting visible tokens alone can understate it if the vendor bills internal reasoning as output usage. Add tooling or sandbox fees if they are part of the policy you would deploy. Keep reviewer minutes as a separate outcome until there is a defensible conversion to dollars.
+
+Here is a concrete arithmetic example using the prices documented for GPT‑6.3 Astra at the time of writing. At eight dollars per million uncached input tokens and forty dollars per million output tokens, 30,000 input tokens and 7,000 output tokens cost twenty-four and twenty-eight cents respectively. The total is fifty-two cents before any additional tool charges or applicable discounts. This is an illustration of accounting, with no Astra run behind it. [GPT‑6.3 API guide](https://developers.openai.com/api/docs/guides/latest-model?model=gpt-6.3-astra).
+
+## Put the portfolio on a curve
+
+For a chosen dollar cap $$b$$, count the tasks that both passed independent verification and cost at most $$b$$. Divide by all tasks assigned. Every timeout, over-cap completion, and failed patch stays in the denominator. If a model writes excellent patches above the cap, the experiment should reveal the price of reaching them.
+
+![Synthetic success curves for quick and deliberate policies under rising dollar caps. The quick policy passes more tasks by forty cents, and the deliberate policy passes more at one dollar.](/assets/research-2026/evaluations/budget-frontier.webp)
+
+*Figure 1. An offline replay of eight fictional tasks, priced at the same example rates in both policies. No API calls were made. Run `python evaluation-labs.py budget`. [Download the Python lab](/assets/research-2026/evaluations/evaluation-labs.py).*
+
+At a forty-cent cap the quick policy covers four of eight tasks and the deliberate one covers none. At eighty cents the deliberate policy covers six while the quick one stays at four. A single number, such as average cost of the successful tasks, can hide that changeover. A curve lets a reader locate the cap they would actually choose.
+
+## Set up a fair live comparison
+
+Choose three snapshot configurations. GPT‑6.3 Astra can be one candidate and the other two can come from whichever providers are relevant to your system. Freeze the task set and pick three accounting points, such as thirty cents, one dollar, and three dollars. Set the maximum elapsed time separately; a low bill for a forty-minute maintenance patch may not be attractive. Prepare several fresh issues with a mix of debugging, small changes, and cross-file maintenance. Give each configuration the same observable tool interface and start from the same repository state.
+
+Set a budget limit in the harness before the run. Record how the policy decides whether to issue another model request. An output-token bound and an estimate of the next prompt cost can avoid launching work that obviously exceeds the remaining amount. For requests with charges that only settle at completion, reserve the maximum where the API supports it and log actual overruns. Use the same enforcement rule for every candidate, or identify the enforcement policy as part of the experimental variable.
+
+Blind the reviewer to the model, keep patch order randomized, and use a shared acceptance rubric for tests, task scope, and regressions. Summarize results by paired task. With a larger sample, bootstrap over tasks to estimate uncertainty in the difference between curves. With eight issues, show the individual outcomes before giving the reader a single percentage.
+
+## Know when a replay stops generalizing
+
+A completed expensive trace tells you whether the run ended below a specified cap. It cannot tell you what the model would have tried if it knew it had less room. In an actual capped run, the agent might inspect fewer files, test once instead of twice, or decide to hand off an uncertain result. The synthetic replay isolates the accounting. A live trial measures the whole capped policy.
+
+The next useful experiment is routing, after the baseline curves exist. Send simple tasks to the faster configuration and reserve the deliberate one for tasks with explicit uncertainty or failed verification. Charge both attempts to the same issue. If the escalation policy gets more accepted work under the same total budget, it has earned its extra complexity.

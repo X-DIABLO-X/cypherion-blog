@@ -1,0 +1,42 @@
+---
+title: "Does AI Still Save Time When the Patch Is Ready to Merge?"
+description: "A reproducible self-study design separates time to first patch from validation, rework, and final acceptance."
+date: "2026-12-26"
+tags: ["AI Agents", "Software Engineering", "Measurement"]
+kanji: "時"
+accent: "blaze"
+cover: "/assets/research-2026/agents-algorithms/pr-productivity.webp"
+---
+
+A coding assistant can produce a first patch before you finish reading the issue. You still need to check that it preserves behavior, update a misleading test, compare it to the project’s conventions, and decide whether you want to own it. If the clock stops when the first diff appears, all that work disappears from the measurement.
+
+Time to merge has the opposite problem. A teammate might be in another time zone, CI might be backlogged, and a maintainer might batch reviews. Those delays matter to an organization, but it is hard to claim that a coding tool caused them. A useful study records several clocks and makes an explicit decision about which one answers “did this help me finish?”
+
+## What the published studies measured
+
+METR’s early-2025 randomized study used experienced open-source developers working on repositories they already knew. In that setting, AI access increased measured task completion time by an estimated 19%. In February 2026, METR published an update that reported reasons its newer data gave a weaker signal, including which developers were willing to take jobs under an AI-disallowed condition and how to count time when several agents worked in parallel. These are results about specific tools, participants, tasks, and times. They provide a strong motivation to measure your own work carefully. [Original METR study](https://metr.org/blog/2025-07-10-early-2025-ai-experienced-os-dev-study/) · [2026 follow-up and design discussion](https://metr.org/blog/2026-02-24-uplift-update/)
+
+The smallest defensible comparison starts with tasks you would take even if you were not writing the article. Define acceptance in advance, before seeing any tool output. Record time spent understanding the issue, time to first plausible patch, active validation and rework, and elapsed time until the patch is ready for review. Record external wait separately. A developer using two background agents should log both their own active work and elapsed time. Counting two overlapping five-minute agent jobs as ten minutes of human time makes the comparison hard to interpret.
+
+## Eight fake pairs that expose the trap
+
+![Figure showing eight synthetic assisted-minus-unassisted comparisons with uniformly faster first patches but mixed differences at acceptance.](/assets/research-2026/agents-algorithms/pr-productivity.webp)
+
+I ran the calculation on eight synthetic pairs to test the analysis. In the first pair the unassisted run takes 29 minutes to a patch and another 16 minutes to acceptance, versus 17 and 34 minutes with assistance. The patch arrives 12 minutes sooner and the accepted change arrives six minutes later. Across all eight constructed pairs, the median first-patch difference is −12 minutes and the median acceptance difference is zero.
+
+The figure is deliberately synthetic. It shows how an apparent speedup can vanish when the endpoint changes. A real run could show the reverse pattern if the agent writes better tests or catches an edge case early. Report both clocks and the underlying paired differences to let readers see how that happened. [Download the synthetic study and figure generator](/assets/research-2026/agents-algorithms/reproduce.py).
+
+## Run it on work you actually do
+
+Pick one repository and start with eight or more matched pairs of tasks. Match on task family and expected size, then flip a coin or use a seeded shuffle to assign one in each pair to assistance. Avoid doing the identical bug twice. The second attempt would know the code path and likely the fix. Use paired tasks that are different instances of typical work, like two fixes to similar serializers or two isolated component regressions.
+
+Keep the editor, acceptance tests, review criteria, and what counts as active time constant. Freeze the model and harness version for the first round. A simple row in the study can look like this.
+
+~~~text
+pair, condition, task_family, first_patch_min, accepted_min, active_min,
+external_wait_min, review_findings, completed, notes
+~~~
+
+Record abandoned tasks. A comparison that excludes hard assisted runs that never finish can make the assisted arm look much faster. Define a time cap in advance and report completion rate alongside timing; with a small sample it is usually clearer to show time-capped runs explicitly than to squeeze them into a single average. Publish data with repository names and issue identifiers removed if they are private.
+
+Plot a dot for every pair and report a median paired difference as an understandable starting statistic. Distinguish observed differences from a forecast of future savings. If you run a bootstrap, resample whole pairs so the matching structure remains, and interpret wide intervals honestly. Repeat on another task family before making a broad claim. The aim is to learn where the tool changes your workflow enough to matter, which is often more useful than deciding whether the word “faster” applies in general.

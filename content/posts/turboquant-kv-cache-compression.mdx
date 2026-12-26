@@ -1,0 +1,37 @@
+---
+title: "TurboQuant and the Price of a Smaller KV Cache"
+description: "Why rotations make keys easier to quantize, where residual correction helps, and how to test whether a smaller cache actually matters."
+date: "2026-12-26"
+tags: ["AI Research", "Inference", "Quantization"]
+kanji: "圧縮"
+accent: "blade"
+cover: "/assets/research-2026/inference/cover-turboquant.webp"
+---
+
+Weights are the first thing people count when fitting a language model on a GPU. The second bill arrives as soon as someone gives it a long prompt. The key and value tensors retained for future attention steps scale with context length and concurrent sequences, even when the weights are constant. For a decoder with 32 attention layers, eight KV heads, head width 128, and BF16 cache entries, each token costs 128 KiB across the stack. A single 32K-token sequence retains about 4 GiB of KV payload under those assumptions. A serving engine can hit the cache ceiling with room left for the checkpoint.
+
+Google's TurboQuant addresses those stored vectors. Its 2026 write-up accompanied work on compressing high-dimensional coordinates while keeping the inner products used during retrieval and attention useful. The interesting part is how it spends the bits. [Google Research](https://research.google/blog/turboquant-redefining-ai-efficiency-with-extreme-compression/) · [TurboQuant paper](https://arxiv.org/abs/2504.19874)
+
+## Spread the outlier around
+
+A per-vector uniform quantizer uses the available codes to span the largest magnitude encountered. If one coordinate has magnitude 24 and the rest are usually near one, an eight-level codebook has wide steps compared with most coordinates. A shared orthogonal rotation changes the coordinate representation while preserving exact inner products before rounding. Apply the same rotation to queries and keys, and a concentration in one axis becomes easier for the quantizer to handle when energy spreads across axes.
+
+TurboQuant combines this idea with a scalar quantizer chosen for the transformed coordinate distribution. One formulation adds a one-bit representation of a projected residual to estimate and correct inner-product error after the coarse representation. The first stage carries most of the vector information. The residual stage is intended for the quantity a retrieval query needs, which is the dot product. An error small in overall Euclidean norm can still matter if it flips the order of two close attention scores. [TurboQuant methods and KV evaluation](https://arxiv.org/html/2504.19874)
+
+## What a rotation does in a toy cache
+
+The local demonstration generates 4,096 query/key pairs of width 128, with one key coordinate carrying a deliberately high variance. Each key is uniformly quantized at two, three, four, or eight bits with a separate scale. In one arm, the key is used directly. In the other, both query and key first undergo an orthogonal sign-Hadamard rotation. The test confirms that unquantized dot products agree before it introduces rounding.
+
+![A grouped bar chart comparing relative dot-product RMSE before and after rotation at 2, 3, 4, and 8 bits.](/assets/research-2026/inference/turboquant.webp)
+
+*At three bits the relative dot-product RMSE was 1.1878 directly and 0.1587 after rotation. This is a deliberately outlier-heavy input and the uniform quantizer is a teaching baseline.*
+
+The plotted error is root-mean-square dot-product error divided by the root-mean-square reference dot product. The result isolates one geometric mechanism. A real model may have different outlier structure across layers and different sensitivity to small perturbations of keys versus values. The released paper studies per-channel precision allocation and reports model results for two named open checkpoints at an effective 3.5 bits and 2.5 bits in its own evaluation. Its results are stronger evidence about model behavior than a randomly generated key tensor. [Paper, text generation evaluation](https://arxiv.org/html/2504.19874#S4) · [Local experiment script](/assets/research-2026/inference/reproduce-figures.py)
+
+## Measure what the smaller cache lets you do
+
+A useful follow-up would compare the same model with BF16 cache, an available 8-bit cache kernel, and an officially supported aggressive cache-compression kernel. Keep the checkpoint, serving engine, prompts, generated lengths, and weight precision fixed. Sweep context length and in-flight sequences until each setup reaches its memory limit. Record payload plus process and device high-water marks, accepted request rate, time to first token, median and tail inter-token latency, and accuracy on tasks with exact evidence placement. Track allocations for scales, block metadata, temporary dequantization buffers, and any uncompressed recent-token region.
+
+An aggressive setting may enable enough extra concurrent requests to win on capacity even with slower single-stream decoding. It may also save memory while making the kernel compute-limited. Compressing a representation trades one resource for another. Finding the batch and context where that trade changes is much more useful than a single headline memory ratio.
+
+[KV sizing example in the Xeon-1 article](/blog/training-xeon-1-a-493m-parameter-llm-from-scratch/) · [KIVI baseline](https://arxiv.org/abs/2402.02750)

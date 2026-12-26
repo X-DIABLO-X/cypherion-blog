@@ -1,0 +1,35 @@
+---
+title: "Dijkstra’s Sorting Barrier Just Moved Again"
+description: "A close look at the 2026 directed shortest-path result, what it changes, and an instrumented heap baseline."
+date: "2026-12-26"
+tags: ["Algorithms", "Competitive Programming", "Graph Theory"]
+kanji: "路"
+accent: "blade"
+cover: "/assets/research-2026/agents-algorithms/directed-shortest-paths.webp"
+---
+
+Ask a program to compute the cheapest route from one junction to every other junction. A standard Dijkstra implementation will return the distances, but on the way it settles junctions in increasing distance order. You probably never asked for that order. In a sparse graph, requiring it can cost as much as sorting the input. The interesting question is whether a shortest-path algorithm could keep the distances and refuse the sorting work.
+
+In 2025, a directed shortest-path result showed it could. Ran Duan, Xiao Mao, Xinkai Shu, and Longhui Yin improved the bound at ICALP 2026. Their deterministic algorithm handles directed graphs with real nonnegative weights in time $$O(m\sqrt{\log n}+\sqrt{mn\log n\log\log n})$$, where $$n$$ is the number of vertices and $$m$$ the number of edges. In the regime $$m=\Theta(n)$$, this becomes $$O(n\sqrt{\log n\log\log n})$$. The result concerns exact single-source distances. [ICALP 2026 paper](https://drops.dagstuhl.de/entities/document/10.4230/LIPIcs.ICALP.2026.81) · [2025 sorting-barrier paper](https://arxiv.org/abs/2504.17033)
+
+## Where sorting enters the picture
+
+Dijkstra keeps a tentative upper bound for each reachable vertex and repeatedly settles the vertex with the smallest tentative distance. The correctness proof depends on nonnegative edge weights. On a shortest route to an unsettled vertex, consider the first vertex after the settled boundary. Its predecessor has already been relaxed. A smaller distance cannot be hiding behind that boundary without the queue already containing a corresponding candidate. That makes the minimum safe to settle.
+
+The queue order is convenient, but it gives away more information than the problem asks for. In a graph with one source and a directed edge to every other vertex, edge weights are the distances. Returning those distances by vertex ID requires simply copying the weights. Returning the vertices ordered by distance sorts the weights. In that tiny graph the distinction is obvious. The research challenge is to exploit it after routes begin sharing long prefixes and crossing throughout the graph.
+
+## How the new approach saves comparisons
+
+The papers work with a **frontier**, a set of candidates sufficient to reach the unfinished destinations. A recursive subproblem deals with several sources and a distance bound. It can make progress on a region of candidates below that bound without exposing a total order on individual output vertices. Local work finds representative vertices for substantial groups of unfinished destinations. Bounded groups can be processed with data structures that pay for local coordination rather than permanently maintaining a globally ordered set.
+
+The 2026 improvement refines how that recursive processing, batching, and queue work are balanced. The two terms in the full bound matter together. Around $$m=n\log\log n$$, they are comparable. In a denser regime the $$m\sqrt{\log n}$$ term dominates. On sparse graphs the second term explains the simplified form above. The paper’s proof provides the invariants that keep a frontier sufficient as work moves between recursive calls. There is no analogous correctness argument for popping arbitrary vertices from a standard Dijkstra heap. [Full ICALP paper](https://drops.dagstuhl.de/storage/00lipics/lipics-vol374-icalp2026/html/LIPIcs.ICALP.2026.81/LIPIcs.ICALP.2026.81.html)
+
+## Count the work you have today
+
+![A plot of edge scans, heap pops, and stale heap pops for seeded sparse directed graphs with 256 through 2,048 vertices.](/assets/research-2026/agents-algorithms/directed-shortest-paths.webp)
+
+I instrumented a Python binary-heap baseline on seeded graphs with a directed cycle and three extra outgoing edges per vertex. The cycle makes all vertices reachable. The stale counter measures entries superseded by a later improvement. With 2,048 vertices the run scanned 8,192 edges and performed 2,659 heap pops, including 611 stale pops. That leaves exactly 2,048 useful pops. Those are operation counts for one generator, not a speed comparison with the new algorithm. [Download the Dijkstra baseline and figure generator](/assets/research-2026/agents-algorithms/reproduce.py).
+
+To extend it, try long road-like graphs, grids with ties, and directed graphs with dense local clusters linked by sparse bridges. Record scanned arcs, heap traffic, peak queued entries, and elapsed time separately. Benchmark the practical baseline in a compiled language when speed matters. Small instances and favorable constants can outweigh asymptotic differences. If you implement the research algorithm, test exact distances against an independently written Dijkstra on small graphs before reporting a timing curve.
+
+For competitive programming with well-bounded integer costs, still ask whether the problem offers a stronger property. Weights in {0, 1} can put a deque to work. Small bounded weights can lend themselves to buckets. An acyclic graph can be relaxed in topological order. The 2026 result changes the theoretical baseline on general directed real-weighted graphs, and it gives a useful habit for reading problems. Check which output the problem requires before paying for the order in which your implementation likes to produce it.

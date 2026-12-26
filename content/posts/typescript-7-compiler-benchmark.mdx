@@ -1,0 +1,45 @@
+---
+title: "What TypeScript 7 Speeds Up, Measured Outside the Bundler"
+description: "A pinned TypeScript 6 versus 7 compiler comparison separates cold CLI time, diagnostic parity, and the parts your build may never touch."
+date: "2026-12-26"
+tags: ["TypeScript", "Developer Tools", "Benchmarks"]
+kanji: "型"
+accent: "blade"
+cover: "/assets/research-2026/systems/typescript-cover.webp"
+---
+
+A pull request fails with a type error, and everyone waits for the CI job to finish. If TypeScript gets twice as fast, it is tempting to expect the job to get twice as fast too. But a frontend pipeline also installs packages, bundles assets, runs tests, and deploys. A compiler improvement only changes the part that invokes the compiler. The first step in a useful migration benchmark is finding that boundary.
+
+TypeScript 7 is a native Go port of the existing compiler. Microsoft released the stable version in July 2026. The project describes preserving the checker’s semantics while using native execution and shared-memory parallelism. That sets up two separate questions for an upgrade: does the new compiler agree with the old one on your program, and how much time does it save at the entry point your team uses? [TypeScript 7.0 release](https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/).
+
+## Where the time can go
+
+A standalone checker resolves imports, parses source and declaration files, constructs symbols, and evaluates type relationships. The file graph influences several of these phases. Hundreds of unrelated modules give the compiler more independent work than one deeply recursive type used from a single module. Library declaration files and module resolution can dominate before a complicated application type is reached. A fresh CLI invocation also charges process startup and configuration parsing on every run.
+
+Incremental checking is a separate workload. It can reuse dependency information and limit invalidation after an edit. A change to a leaf implementation and a change to a public type need different checks. Editor latency is different again. A long-lived language service has already loaded a project and may answer a completion without waiting for the same work as a cold CLI run.
+
+The practical comparison is to measure each workload with the source graph held fixed. Keep the configuration and library versions pinned. Compare diagnostics on both successful code and deliberate invalid cases. Capture error codes and positions in your own project, because two tools can both reject a build while pointing developers to very different spans.
+
+## A generated 360-module fixture
+
+I compared TypeScript **6.0.3** and **7.0.2** on the same generated fixture under Windows, with Node 24.22.1. The fixture has 360 TypeScript modules with a shared constructor shape and a single entry point that imports every module. The front end is small enough to regenerate without downloading a codebase. The check runs with strict mode and `noEmit`, so no bundle or emitted JavaScript enters the measurement.
+
+Each version ran as a new process. One run per version was discarded, followed by five measured runs with version order alternating. I capped Go runtime parallelism at four for this fixture. The measurements are process-level wall time on a single machine, and the operating system could retain file data between runs. Think of this as a fresh process on a warm workstation, with startup included. [Download the generator and timing script](/assets/research-2026/systems/experiments.py) · [Measured timings](/assets/research-2026/systems/tooling.json).
+
+![Five wall-time measurements for each compiler on the same generated 360-module program.](/assets/research-2026/systems/typescript.webp)
+
+Both compilers accepted the fixture. The median fell from **1.979 s to 0.477 s**, about **4.15×** faster on this graph. TypeScript 6 ranged from 1.913 to 2.131 s, and TypeScript 7 ranged from 0.464 to 0.560 s. These five runs tell you how this file graph responds to two compiler builds. A project dominated by generated declaration types or an already-warm language server would need separate measurements.
+
+## Reproduce it, then make it harder
+
+Create a scratch directory and install the four exact package aliases used by the shared tooling fixture. The two Vite packages exercise the same graph separately in the [Vite article](/blog/vite-8-rolldown-build-benchmark/).
+
+~~~bash
+mkdir research-fixture
+npm install --prefix research-fixture/tooling --legacy-peer-deps   ts6@npm:typescript@6.0.3 ts7@npm:typescript@7.0.2   vite7@npm:vite@7.3.1 vite8@npm:vite@8.0.0
+python experiments.py tooling --tool-root research-fixture
+~~~
+
+For a real monorepo, pick the slowest CI type-check target and reproduce its exact command. Run both compilers at a fixed concurrency level. Next, save an incremental cache and measure two changes: edit a leaf function body, then change a type imported by many packages. Finally, run the same deliberate bad edits through both compilers. A regression in diagnostic quality is worth investigating even when every timing looks good.
+
+If the original compiler accounted for one quarter of CI time, the maximum possible reduction from eliminating that phase is one quarter. That arithmetic is also the reason to keep a separate build timeline. Sometimes the fastest path to a shorter CI job is updating the checker. Sometimes this benchmark reveals that you should look at an entirely different step.

@@ -1,0 +1,45 @@
+---
+title: "One Playback Query in Local DuckDB and Over Quack"
+description: "Two million generated playback events, one exact aggregation, and a measured loopback comparison between local Parquet and DuckDB 2.0 Quack."
+date: "2026-12-26"
+tags: ["Databases", "Video", "Benchmarks"]
+kanji: "集計"
+accent: "blade"
+cover: "/assets/research-2026/systems/duckdb-cover.webp"
+---
+
+Suppose the player team wants one number every morning: the 95th-percentile startup time by region. You can hand each analyst the same Parquet files and let a local engine compute it. You can also run the query where the files live and ship back four rows. Both can produce the same answer. They distribute the work, memory, and data movement differently.
+
+DuckDB 2.0 LTS brings a polished version of Quack, an HTTP protocol for client/server DuckDB interactions. It lets a DuckDB process accept remote queries and return results. The release also includes asynchronous I/O and new SQL features. I wanted a smaller first test: compare one analytical query with an identical logical plan and a negligible physical network distance. [DuckDB 2.0 LTS release](https://duckdb.org/2026/10/21/announcing-duckdb-200) · [Quack protocol](https://duckdb.org/docs/2.0/quack/overview).
+
+## The smallest useful playback dataset
+
+I generated two million rows with a day, region, startup time, stall indicator, and video ID. A deterministic arithmetic sequence supplies values, including an occasional slow startup. This dataset deliberately has no organic differences between regions. It is designed to make the result easy to verify and to exercise a grouped percentile and conditional count. The data was written to a local Parquet file of **6,562,001 bytes**.
+
+The query selects days 7 through 13, groups by region, and counts plays, computes the exact continuous 95th percentile, and reports the percentage with a stall. It returns 175,000 plays per region, p95 startup **2,056 ms**, and **2.72%** of plays with a stall. These numbers describe the generator. They describe no real viewers.
+
+~~~sql
+SELECT region, count(*) AS plays,
+       quantile_cont(startup_ms, .95) AS startup_p95,
+       round(100.0 * count(*) FILTER (WHERE stalled) / count(*), 2) AS stalled_pct
+FROM events
+WHERE day BETWEEN 7 AND 13
+GROUP BY region
+ORDER BY region;
+~~~
+
+A columnar format suits this task because the query reads only a few fields and can use column statistics to skip some data if the layout supports it. Timestamp order and row-group boundaries matter. Adding more columns to the schema is quite different from reading them, and an efficient scan can still spend noticeable CPU on exact quantiles within large groups.
+
+## Same result through two paths
+
+I used Python 3.12 and DuckDB **2.0.0**, with four DuckDB threads per connection. The local path used a view over the file and ran the query directly. The Quack path used a localhost listener, ran the same query against the same file, and returned the four rows to the caller. The script checks exact row equality, warms both paths, alternates order across nine measured repetitions, and stops the listener at the end. [Quack reference](https://duckdb.org/docs/2.0/quack/reference) · [Download the experiment](/assets/research-2026/systems/experiments.py).
+
+![Nine wall-time samples for a local DuckDB Parquet query and the same query through Quack on localhost.](/assets/research-2026/systems/duckdb.webp)
+
+The local median was **19.713 ms**. The Quack loopback median was **25.820 ms**, about 6.1 ms higher for this query. The network path here is loopback. The difference bundles transport, query handling, serialization, and measurement overhead. It cannot predict performance over a real network or say anything about concurrent clients. The experiment did not measure bytes on the wire. [Raw results](/assets/research-2026/systems/duckdb.json).
+
+## When a remote path could pay for itself
+
+Run `python experiments.py duckdb` with DuckDB 2.0.0 and access to the Quack extension repository. For a second experiment, place the file on a server machine and stream queries from another. Compare three paths: fetch the full Parquet object and query locally, scan the object remotely from a client, and query through a Quack server that is close to storage. Measure bytes transferred, median and p95 response time, cache state, and concurrent sessions. Repeat with a narrow aggregate and a detail export so the result payload changes independently of the scan.
+
+Here’s a concrete crossover to look for. If the client already has the data and asks for many interactive slices, the local path can save a round trip each time. If every client has to fetch a large object to answer one small question, sending four result rows may make a much better use of the network. The choice depends on which bytes are already where you need them.

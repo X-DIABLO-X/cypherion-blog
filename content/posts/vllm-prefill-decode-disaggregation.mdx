@@ -1,0 +1,35 @@
+---
+title: "Should vLLM Split Prefill and Decode?"
+description: "Separate GPU pools can smooth token delivery, but each prompt now needs a KV handoff. A two-worker simulation shows how a split can still lose."
+date: "2026-12-26"
+tags: ["AI Research", "Inference", "ML Systems"]
+kanji: "分離"
+accent: "blaze"
+cover: "/assets/research-2026/inference/cover-vllm.webp"
+---
+
+When a serving system receives a long prompt, the first stage processes the prompt tokens together. Afterward it emits one token at a time. If those two operations share a GPU, a large prefill can delay the next token for another request that's already streaming. Splitting them sounds like a clean fix. Now a large prompt has to cross a different boundary. The prefiller needs to hand the decoder the attention state it just computed, which turns part of the latency problem into a transfer problem. [vLLM's 2026 serving guide](https://vllm.ai/blog/2026-09-29-disaggregated-serving-guide)
+
+## Two timelines and three costs
+
+Prefill determines the usable state at the end of a prompt. Decode repeatedly extends that state. Their performance depends on phase, context, architecture, and concurrency. Prefill tends to have more arithmetic parallelism across tokens. Decode often exposes the cost of reading weights and cached state each step. Separation gives each phase its own resource pool and batch policy. A decoder can maintain a steadier inter-token cadence if a large prompt no longer occupies its scheduler.
+
+The handoff adds three costs. The first is bytes moved. At 56 KiB of KV per input token, 8,000 tokens produce approximately 438 MiB of KV payload. At an ideal 25 decimal GB/s, the wire time for that payload alone is about 18 ms. The second is orchestration, including when the receiver notices the state and makes it available to a scheduled batch. The third cost is capacity fragmentation. If most requests are prefill-heavy, a dedicated decode worker may idle while the prefill queue expands.
+
+The September vLLM guide reports a two-L40S experiment where separate prefill and decode kept the inter-token tail lower, while state transfer was slow enough to make time to first token worse. The simple conclusion is sensitive to what the service promises the user. A stable stream is valuable only after the stream begins. Modern chunked prefill can improve a colocated baseline, so it belongs in the comparison. [Experiment and setup](https://vllm.ai/blog/2026-09-29-disaggregated-serving-guide) · [Disaggregated prefill documentation](https://docs.vllm.ai/en/latest/features/disagg_prefill/)
+
+## A queue small enough to inspect
+
+The local model feeds 2,000 seeded arrivals into two configurations with the same worker count. Interarrival times are exponentially distributed with a mean of 195 ms. Prefill takes 25 ms for short requests and 450 ms for a randomly assigned 20% long class. Decode reserves 100 ms, with token one appearing 10 ms after decode starts. Two colocated workers grab the earliest free slot and process both phases serially. The split system has one worker for each phase with a fixed per-request handoff delay. This fixture intentionally leaves out batching, scheduler preemption, and cache overlap. Its job is to make the capacity imbalance and transfer penalty visible.
+
+![Simulated p95 time to first token versus handoff delay for split workers, with a horizontal line for colocated workers.](/assets/research-2026/inference/vllm.webp)
+
+*The colocated baseline reached 587.3 ms p95 TTFT. The split queue reached 1,250.8 ms even with zero added handoff delay, and 1,490.8 ms with a 240 ms handoff.*
+
+The dominant queue in the split case is the shared prefill worker. Doubling the decode pool would leave it untouched. It takes a few lines of configuration to create the apparent contradiction of a faster decoder next to a slower service. This particular queue model addresses only first-token delays, because it does not model competition between prefill chunks and individual decode steps. [Simulation code](/assets/research-2026/inference/reproduce-figures.py)
+
+## What to put on the dashboard
+
+Start a controlled deployment with the same model, total GPU count, weight precision, and traffic replay. Compare two colocated replicas with chunked prefill enabled and a one-plus-one split with a documented KV connector. Warm up model loading. Then run short, long, and mixed traces at steadily rising offered load. Measure input queue time, transfer time, first-token latency, inter-token gaps, and request-level goodput. Goodput is the rate of completed requests that satisfy both latency targets, so excellent averages can't hide a failing tail.
+
+Repeat with another input/output ratio and a realistic burst shape. If splitting only helps a narrowly selected trace, the general conclusion belongs to that trace. If it consistently improves goodput across workloads without eroding first-token latency, you have evidence that the added complexity pays for itself. Put the network and worker topology next to the results so another team can tell whether their deployment resembles yours.

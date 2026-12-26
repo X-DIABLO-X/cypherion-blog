@@ -1,0 +1,35 @@
+---
+title: "What Does a Million-Token Context Buy You?"
+description: "DeepSeek-V4 makes an enormous context representable. A long-document evaluation should test whether the answer still depends on the right passages."
+date: "2026-12-26"
+tags: ["AI Research", "Model Evaluation", "Language Models"]
+kanji: "文脈"
+accent: "blade"
+cover: "/assets/research-2026/inference/cover-deepseek.webp"
+---
+
+Picture a million-token incident archive. The first part identifies the service by an internal alias. Near the end, a handover note says which version fixed the incident. Finding the version string is half the job. The system also has to follow the alias to the right service, ignore a later note about a similarly named service, and cite the two passages that justify the answer. A long context setting gives both clues a place to go. Whether the model makes the connection is a measurement.
+
+DeepSeek introduced V4 with a one-million-token context and an architecture intended to make that length affordable. Its technical report gives an opportunity to ask two different engineering questions about the same system. What does a long sequence cost to process, and how much useful evidence can a model recover from it? [DeepSeek release](https://www.deepseek.com/en/news/v4-preview/) · [DeepSeek-V4 technical report](https://arxiv.org/abs/2606.19348)
+
+## How the attention path represents the past
+
+V4 uses a hybrid of Compressed Sparse Attention (CSA) and Heavily Compressed Attention (HCA). CSA compresses groups of tokens into fewer entries and uses a learned indexer to select a subset for each query. HCA compresses the sequence more aggressively and attends densely over those fewer entries. Both preserve a local sliding window to give recent context a more detailed representation. For example, the V4-Pro configuration groups four original tokens per compressed sparse entry and selects up to 1,024 compressed entries for a query. Its heavily compressed branch has a 128-token compression rate. The number of stored representations and the number a query reads are different sources of savings. [Technical report, architecture and configurations](https://arxiv.org/html/2606.19348v1)
+
+The authors report that at a million tokens V4-Pro uses 27% of the single-token inference FLOPs and 10% of the KV cache of V3.2 in their comparison. That is a published architecture comparison, not a throughput result from this site. Runtime latency depends on kernels, memory layout, batching, network, reasoning length, and cache state. Most importantly, a lower-cost cache can make the test affordable without saying whether one query can recover the exact line it needs.
+
+## Make the missing evidence diagnosable
+
+The toy baseline uses a 1,000-line fixture. One line maps ORCHID to B-736 and another maps B-736 to a courier named jade. The second line sits at roughly 94% of the document. We move the first line to 10%, 30%, 50%, 70%, and 90%. A deterministic exact-match baseline checks whether both required facts are present. With all lines, it can recover both clues at all five positions. With the last 20% only, both are visible in one of the five cases. An answer based on the second fact alone could be textually plausible and still fail to identify the courier for ORCHID.
+
+![A two-row evidence coverage chart contrasting the full document and its trailing 20 percent at five clue positions.](/assets/research-2026/inference/deepseek.webp)
+
+*The colored cells count visible evidence in a generated fixture. This was a CPU exact-match check and contains no measured DeepSeek completions.*
+
+Moving a fact while preserving the rest of the document makes a positional weakness easier to diagnose. Work such as *Lost in the Middle* varies where relevant information appears, while RULER expands beyond a single retrieval needle into tasks that require more operations. Use those precedents to plan a suite with single-hop lookup, two-hop joins, and a negative control with one of the required facts removed. [Lost in the Middle](https://arxiv.org/abs/2307.03172) · [RULER](https://arxiv.org/abs/2404.06654) · [Local fixture script](/assets/research-2026/inference/reproduce-figures.py)
+
+## A model evaluation you can actually inspect
+
+Generate ten or more seeded documents per length and position. Use content you control, random identifiers, independently sampled distractors, and a held-out template so the result cannot come entirely from memorizing field names. Sweep input lengths, counting with the target tokenizer. Start well below the advertised limit to leave room for the answer and any reasoning tokens. Run V4-Flash and V4-Pro in documented, fixed reasoning settings and keep their revisions with the data.
+
+Require exact identifiers and correct citations to both evidence lines. Record answer accuracy, citation accuracy, refusal on the missing-clue controls, first-token latency, output length, and actual billed cost. With identical context lengths, use separate cached and uncached runs. An attractive comparison is a retrieval baseline that sees fewer tokens and knows when to walk a reference chain. Verify what text each system actually saw so truncation doesn't masquerade as reasoning failure. A window-size headline tells you how big a challenge the provider accepts. This experiment tells you what can be solved inside it.

@@ -1,0 +1,39 @@
+---
+title: "Why a Metadata Filter Can Break Vector Search"
+description: "A filtered retrieval experiment shows how two filters with the same selectivity can require wildly different candidate budgets."
+date: "2026-12-26"
+tags: ["Information Retrieval", "Algorithms", "Benchmarks"]
+kanji: "検索"
+accent: "blade"
+cover: "/assets/research-2026/systems/filtered-retrieval-cover.webp"
+---
+
+Suppose your search service returns the 100 closest product descriptions, then filters them to the model year a customer selected. A rare year might leave only two results. Increasing the candidate budget can help, until you hit a year whose descriptions consistently sit behind a dense cluster of newer products. At that point the service may have the right documents, a good embedding model, and plenty of latency budget, yet still return an empty page.
+
+The problem appears when a global ranking is asked to stand in for the ranking inside a subset. A 2026 study formalizes how vector databases handle this case and evaluates filtering strategies in FAISS, Milvus, and pgvector. The choice depends on both how many items meet the filter and where they land in the search space. [Filtered Approximate Nearest Neighbor Search in Vector Databases](https://arxiv.org/abs/2602.11443).
+
+## Three ways to answer the same query
+
+An exact filtered baseline enumerates the eligible IDs, computes their similarity to the query, and retrieves the top matches. For normalized vectors the dot product gives cosine similarity, so a straightforward scan takes roughly proportional work in the number of eligible vectors times the embedding dimension. This is often practical when a metadata index yields a small candidate set or when queries can use a separate index for a common partition.
+
+Post-filtering queries a global index for a fixed number of neighbors and discards those that fail the predicate. It is easy to bolt onto a search service. Its weakness is that a globally excellent candidate may be irrelevant to the requested subset, and that candidate still uses a slot. An adaptive version can grow the search budget until it gets enough matches or runs out of time.
+
+Integrated filtering allows the vector index to use metadata while it searches. In a graph index, one decision is whether to traverse ineligible nodes. Those nodes can be useful bridges to eligible ones. Skipping them early can reduce work but can also remove search routes. pgvector documents iterative scans for cases where an approximate scan with a filter returns too few rows. It also discusses partial indexes and partitioning for suitable schemas. [pgvector filtering and iterative scans](https://github.com/pgvector/pgvector#filtering).
+
+## A ranking experiment with exact ground truth
+
+I separated the filter effect from the approximate index effect. The fixture generates 24,000 unit vectors and 80 queries in 48 dimensions, scores all pairs, and sorts each query exactly. For every filter, the first ten eligible items in that ranking are ground truth. The post-filtering method sees only a specified prefix. Because that prefix is exact, any missing item in this experiment comes from the budget and the filter, rather than from the graph search.
+
+The independent condition gives each item a random metadata score. The second condition models a query whose eligible tag is underrepresented in the closest cluster. It excludes the highest-scoring 15% before applying the metadata cutoff, adjusting that cutoff to preserve the expected eligible fraction. The exclusion is deliberately stronger and cleaner than a production correlation. It creates a controlled counterexample. [Download the experiment script](/assets/research-2026/systems/experiments.py).
+
+![Post-filter recall versus selectivity and the candidate budget needed for the tenth valid result under two synthetic filter regimes.](/assets/research-2026/systems/filtered-retrieval.webp)
+
+*With an independent 5% filter, 100 candidates recovered 0.50 mean recall@10 and 300 candidates recovered 0.99. The same-size negatively correlated filter returned no matches at either depth; by construction the closest 3,600 items are ineligible.*
+
+Even without correlation, the mean number of eligible items in a prefix of length $$b$$ is about $$b 	imes s$$, where $$s$$ is the selected fraction. At 5% selectivity, a budget of 200 gives ten eligible items in expectation. A request needs ten actual items. In this run, the 95th-percentile depth to find the tenth match was **321**. In the negatively correlated case it was **3,844**. That depth is a count of candidates in an ideal ranking. It has no units of time and should never be sold as a prediction of HNSW latency.
+
+## Turn it into a useful database benchmark
+
+Run `python experiments.py retrieval` with Python 3.12 and NumPy 2.5.5 to regenerate the counts. For a database experiment, start with the same exact filtered truth table. Evaluate a brute-force prefilter, a global ANN query followed by filtering, and a filter-aware scan. Keep embeddings, thread count, and warmup fixed. Vary the eligible fraction and the relationship between filter and query. Measure recall@10, returned result count, and p50 and p95 latency. Include underfilled responses in the denominator.
+
+The first chart to build for your own data is the depth to the tenth valid result, broken down by query type and filter. It tells you whether the time budget is being spent on graph traversal, a too-small candidate pool, or predicates that systematically rule out the top of the ranking. If you look only at average filter selectivity, all three failures can look the same.

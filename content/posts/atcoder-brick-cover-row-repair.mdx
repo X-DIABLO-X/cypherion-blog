@@ -1,0 +1,50 @@
+---
+title: "AtCoder Brick Cover and the Cost of One Good Row"
+description: "A legal row-repair solver improves a complete wall on a seeded AHC071-style instance, then shows exactly where it stalls."
+date: "2026-12-26"
+tags: ["Algorithms", "Competitive Programming", "Heuristics"]
+kanji: "壁"
+accent: "blaze"
+cover: "/assets/research-2026/agents-algorithms/brick-cover.webp"
+---
+
+A horizontal brick floats above a gap. It is legal as long as the one cell directly under its center is occupied. Move its support one column to the left and the entire solution can become invalid. This is the detail that makes AtCoder Heuristic Contest 071’s *Brick Cover* an interesting optimization problem. Cheap local decisions must preserve a promise to the row above.
+
+The task asks you to cover a set of holes in a rectangular wall at minimum cost. Bricks must stay within the wall, cannot overlap, have odd horizontal widths, and need a supported center unless they touch the floor. The contest is over. This write-up uses a separate seeded instance at the original dimensions and never submits to the judge. [AHC071 problem and scoring rules](https://atcoder.jp/contests/ahc071/tasks/ahc071_a?lang=en)
+
+## Start with a wall that passes
+
+A safe first solver stacks width-one bricks in each column up to that column’s highest hole. That never leaves a center unsupported, and it leaves gaps in empty columns. What it cannot see is that one long brick can cover several demanded cells while needing only one support under its center.
+
+Another easy baseline is to fill every row and choose the cheapest tiling of the width. That covers much more area, yet it can cost less when wider bricks are cheap per cell. With identical full rows, every center above the floor is supported. Neither baseline needs a complex search, so they are useful anchors when a heuristic produces a number that looks implausibly good.
+
+## Hold two neighboring rows still
+
+Fix a row’s neighbors. It now has two sets of required cells, its original holes and the centers of the fixed bricks directly above. It also has a set of allowed brick centers, the cells already occupied directly below. The floor supplies every center for the bottom row.
+
+Scan the row from left to right. At column $$x$$ either leave the cell empty when it is optional, or place a brick of length $$\ell$$ starting there. The latter advances the frontier by $$\ell$$ and is allowed if the brick fits and its center is supported. An interval can cover any combination of required and optional cells. Because each transition advances past the interval it placed, overlap cannot occur within this dynamic program.
+
+~~~text
+cost[W] = 0
+for x from W - 1 down to 0:
+    cost[x] = cost[x + 1] if x is optional else infinity
+    for each allowed width L:
+        if x + L <= W and x + floor(L / 2) is supported:
+            cost[x] = min(cost[x], price[L] + cost[x + L])
+~~~
+
+Track the chosen transition at each column to reconstruct that row’s bricks. The program costs $$O(WB)$$ time for width $$W$$ and $$B$$ brick types, and it uses $$O(W)$$ space. Commit the replacement only if its cost is strictly lower. The fixed upper and lower rows preserve global validity through every legal replacement. A whole sweep over height $$H$$ therefore costs $$O(HWB)$$, plus validation and bookkeeping.
+
+## One sweep does most of the work
+
+![A cost-versus-sweep plot and a final wall layout from a generated Brick Cover instance with red markers for holes.](/assets/research-2026/agents-algorithms/brick-cover.webp)
+
+I generated one 60 by 40 wall with 120 distinct holes using Python’s seeded sampler. The brick costs in ascending width order were 5, 7, 12, 17, and 19. A validation pass checked bounds, overlaps, holes, and supports after each sweep. The vertical-column baseline cost 6,960. Cheapest full rows cost 5,120. The first top-down repair sweep reached 2,723, about 47% below the full-row baseline. The remaining five alternating sweeps found no strictly cheaper row. [Download the solver, validator, and figure generator](/assets/research-2026/agents-algorithms/reproduce.py).
+
+The plateau is the point of the experiment. A brick in the upper row can force the current row to cover an inconvenient center. Moving that brick next door might give the row below a much cheaper solution, but neither single-row change may pay off by itself. A locally optimal row under fixed neighbors is a weaker property than a globally optimal wall.
+
+## Try escaping without losing validity
+
+Treat the first valid layout as the current best. Then try repairing two adjacent rows together. You can use a small beam of candidate arrangements for the upper row, optimizing the lower one exactly for each candidate. Another option is to sample supported centers for a few upper bricks, then use a constrained row DP to repair affected rows. Keep the original best so an infeasible or expensive move cannot corrupt it.
+
+For an evaluation, generate many walls with fixed seeds and keep the same total construction time for each method. Report median cost, the worst few seeds, and a cost-versus-time curve. Separate the quality of the initial construction from the gain from repair. A solver that starts well but never improves can still beat a more ambitious search on short budgets. Visualize individual wall states for the largest gains so readers can inspect which support chains actually changed.

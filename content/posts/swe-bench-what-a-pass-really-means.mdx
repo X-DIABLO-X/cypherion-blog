@@ -1,0 +1,37 @@
+---
+title: "A Correct Patch Can Fail a Coding Benchmark"
+description: "SWE-bench's 2026 audit, a runnable Python counterexample, and a better contract for evaluating software patches."
+date: "2026-12-26"
+tags: ["AI Agents", "Testing", "Evaluation"]
+kanji: "検証"
+accent: "blaze"
+cover: "/assets/research-2026/evaluations/swe-cover.webp"
+---
+
+Take a function that sorts a list of words. The issue says the sort should ignore case and leave the input alone. One patch uses a sort key. Another attaches an index to each word, sorts the decorated values, and strips the decoration. Both produce the specified output. A benchmark still has to decide whether both are correct, and the answer can change depending on what its tests actually inspect.
+
+That gap matters at scale. SWE-bench starts with real repository issues and grades patches against tests. In February 2026, OpenAI reported that at least 59.4% of the SWE-bench Verified tasks in an audited subset had tests that could reject functionally correct submissions. The audited group represented 27.6% of the full set and was selected because models often failed those issues. This was a targeted audit, so the 59.4% figure belongs to that subset. The same report also discusses evidence of training exposure to public task solutions. [SWE-bench paper](https://arxiv.org/abs/2310.06770) · [OpenAI’s 2026 audit](https://openai.com/index/why-we-no-longer-evaluate-swe-bench-verified/).
+
+## Three graders argue about one requirement
+
+The lab defines four implementations of the same small API. The old one uses case-sensitive sorting. A reference patch calls the standard sort with a case-folded key; a second valid patch uses decoration and original indices to preserve ordering of ties. A fourth candidate sorts in place and silently changes the caller's list.
+
+The **one happy path** checks a few words and accepts the mutating patch. The **one blessed patch** is intentionally bad in a different direction. It models an evaluator that requires the reference implementation itself. In the lab this is written as an identity comparison to make the bias easy to see. Real tests can reach that effect more subtly by checking private helpers, internal state, or irrelevant exception text. The **behavior contract** checks output order, tie stability in the example, empty inputs, and whether the original list is unchanged.
+
+![Test matrix for four sorting implementations. Both correct implementations pass the behavior contract, the narrow grader accepts the mutating implementation, and the reference-only grader rejects a valid alternate implementation.](/assets/research-2026/evaluations/swe-verdicts.webp)
+
+*Figure 1. Actual verdicts from a local Python fixture. The three columns are separate grading policies. Run `python evaluation-labs.py regressions`. [Download the Python lab](/assets/research-2026/evaluations/evaluation-labs.py).*
+
+One grader inflates the score; another suppresses it. The matrix turns the usual argument about who wrote the better patch into a smaller question. Did the grader encode the actual contract? In the example, “stable on a case-folded key” can be expressed at the public API, so testing that condition directly will survive an implementation refactor.
+
+## Calibrate both ends
+
+Scale's SWE‑Bench Pro V2 describes a two-sided acceptance gate in task construction. An empty patch should fail, and the reference patch should pass. Both checks are worth adding when you write a local evaluation. Run each in the same test environment with the same dependencies and fixtures. If an untouched commit passes, the task doesn't distinguish the desired behavior. If the reference fails, the task or environment needs diagnosis before a model's score means anything. [Scale’s SWE‑Bench Pro V2 write-up](https://labs.scale.com/blog/swe-bench-pro-v2?trk=article-ssr-frontend-pulse_little-text-block).
+
+The two-sided gate would still accept a grader that rejects the alternate sorting patch. Add a third check for plausible alternative implementations where feasible. You can also deliberately write a near miss, such as a solution that sorts the words but mutates the input, to see whether a test catches the behavior you care about. Expand the set with edge cases taken from callers. A name formatter's Unicode cases matter; the specific loop used to implement them generally doesn't.
+
+Contamination calls for a different control. When testing a model on your team's work, freeze a set of fresh issues and use held-out cases derived from the actual project contract. Keep the evaluated task distribution visible: bug fixes, migrations, and cross-file changes can have very different failure patterns. A test set may be clean and still overrepresent the simplest kind of work.
+
+## Publish what a verdict means
+
+Report test acceptance, manual review acceptance, and operational failures separately. Preserve versioned task IDs, base commits, runtime versions, and the acceptance rules. When a model passes a task because the tests miss a documented regression, retain that as a grader defect and fix the benchmark version, with results marked accordingly. When an independent recheck finds an acceptable patch that failed, report why. This local experiment is about four sorting functions. The useful pattern is broader. A benchmark becomes a tool you can improve once you can explain both why a patch passed and why another correct patch could have passed too.

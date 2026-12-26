@@ -1,0 +1,56 @@
+[
+  {
+    "codec": "AV1",
+    "crf": 28,
+    "bytes": 42180,
+    "frames": 48,
+    "kbps": 168.72,
+    "seconds": 1.47,
+    "psnr": 48.018
+  },
+  {
+    "codec": "AV1",
+    "crf": 40,
+    "bytes": 25403,
+    "frames": 48,
+    "kbps": 101.612,
+    "seconds": 1.126,
+    "psnr": 41.564
+  },
+  {
+    "codec": "AV1",
+    "crf": 52,
+    "bytes": 11769,
+    "frames": 48,
+    "kbps": 47.076,
+    "seconds": 0.938,
+    "psnr": 36.627
+  },
+  {
+    "codec": "AV2",
+    "crf": 105,
+    "bytes": 55361,
+    "frames": 48,
+    "kbps": 221.444,
+    "seconds": 16.928,
+    "psnr": 50.939
+  },
+  {
+    "codec": "AV2",
+    "crf": 155,
+    "bytes": 18698,
+    "frames": 48,
+    "kbps": 74.792,
+    "seconds": 17.95,
+    "psnr": 38.881
+  },
+  {
+    "codec": "AV2",
+    "crf": 205,
+    "bytes": 3977,
+    "frames": 48,
+    "kbps": 15.908,
+    "seconds": 18.24,
+    "psnr": 30.629
+  }
+]

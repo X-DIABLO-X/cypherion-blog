@@ -1,0 +1,37 @@
+---
+title: "Vite 8 and Rolldown Through the Lens of One Module Graph"
+description: "A controlled Vite 7 versus 8 production build experiment, followed by a migration checklist that measures HMR and compatibility separately."
+date: "2026-12-26"
+tags: ["Frontend", "Developer Tools", "Benchmarks"]
+kanji: "組立"
+accent: "blaze"
+cover: "/assets/research-2026/systems/vite-cover.webp"
+---
+
+When a build tool gets faster, the speedup rarely lands evenly. A developer working through a series of CSS edits mostly cares about hot updates. Someone opening a branch for the first time may care about dependency optimization and the first rendered screen. CI may only see a full production build. Calling all three “build speed” makes the result hard to apply.
+
+Vite 8 ships with Rolldown as its unified Rust-based bundler and replaces the previous split across its production bundling and dependency prebundling paths. The Vite team reported large gains on some workloads. I ran a much smaller experiment with one predictable graph, then used it to draw a line around what the result can establish. [Vite 8 release](https://vite.dev/blog/announcing-vite8) · [Migration guide](https://vite.dev/guide/migration).
+
+## Where a bundle comes from
+
+A production build starts at an entry point, resolves dependencies, transforms source, discovers exports and reachability, and writes chunks and assets. A dense graph exposes how quickly a tool can parse and walk many modules. A project with heavy plugins can instead spend most of its time in a small number of serial transforms. Minification and source maps are additional choices that affect both the amount of work and the artifacts the build produces.
+
+Development takes a different path. The browser requests modules, the dev server transforms them on demand, and hot module replacement invalidates an affected part of the graph. Cold server startup, first route load, and an edit after the page is warm are separate timings. Even a spectacular gain in production bundling cannot tell you what will happen on a leaf CSS edit.
+
+## A production-build fixture
+
+The generated page imports a value from each of 360 TypeScript modules and writes an array of those values to the DOM. Modules also export unused values, giving the bundler something to eliminate. There is no UI framework and no third-party transform plugin. I pinned Vite **7.3.1** and **8.0.0**, ran both with Node **24.22.1** on Windows, and captured five fresh CLI processes after one warmup. I alternated version order and capped tool runtime parallelism at four. Each tool wrote into its own destination and used its version defaults.
+
+![Five process wall times for production builds of the same TypeScript module graph with Vite 7.3.1 and Vite 8.0.0.](/assets/research-2026/systems/vite.webp)
+
+Median wall time fell from **1.101 s to 0.494 s**, about **2.23×** faster for this fixture. Emitted JavaScript went from **21,871 to 20,402 uncompressed bytes**. Two versions can emit equivalent programs with different syntax, helper placement, minification, or chunk boundaries. Page latency still needs a browser measurement, where the request graph, caching, compression, parsing, and execution all contribute. [Fixture and timing script](/assets/research-2026/systems/experiments.py) · [Raw timing and bundle sizes](/assets/research-2026/systems/tooling.json).
+
+This fixture is designed to show process wall time on one graph. It does not quantify the advertised speedup on a production app, or profile Rolldown in isolation from the rest of Vite. The same source fixture also has a separate type-check comparison for teams that run `tsc` explicitly in CI. [TypeScript 7 experiment](/blog/typescript-7-compiler-benchmark/).
+
+## A migration experiment for your frontend
+
+Start with the production entry your users visit most. Pin Node, the package manager, and both lockfiles. Make a cold and a warm run for dependency setup and report those separately from the bundle. Capture production-build wall time and peak memory with the same source map setting. Compare emitted entry chunks, shared chunks, and compressed transfer size. Then open the built app in a browser and smoke-test the route, lazy imports, and asset URLs.
+
+For HMR, drive one browser session per version. Edit a leaf component, a shared styling file, and a module imported by many routes. Use a page-side marker to measure when the change is observable, rather than timing only the dev server logging a rebuild. Plot p50 and p95 after warming the server and keep first-route load as a separate measurement.
+
+The practical decision can turn on one plugin. A library that transforms virtual modules, rewrites import paths, or depends on a Rollup hook may deserve a test fixture of its own. Start with the plugin you would least like to debug on release day. The compiler comparison is the easy part to repeat. The plugin and route checks are the part that makes the migration evidence useful.

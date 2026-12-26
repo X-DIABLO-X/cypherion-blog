@@ -1,0 +1,53 @@
+---
+title: "What Makes a Repository Easy for an Agent to Change?"
+description: "A harmless fixture shows why documentation, architecture checks, and behavioral tests solve different parts of the same problem."
+date: "2026-12-26"
+tags: ["AI Agents", "Software Engineering", "Testing"]
+kanji: "道"
+accent: "blade"
+cover: "/assets/research-2026/agents-algorithms/repo-harness.webp"
+---
+
+A coding agent opens a repository and has to answer the same questions a new teammate asks on their first morning. Where does this kind of change belong? Which command proves it works? Which file is the source of truth? An agent can search for answers, but each guess consumes time, context, and review attention. The repository decides how expensive those guesses are.
+
+The hardest part to see is that a passing test suite may still give the wrong answer to “is this patch ready?” Consider a small reporting app. A patch could return the correct total after making a UI module reach into storage. Tests concerned only with the number will pass. Another patch could keep the same value and rename `total` to `sum`, breaking clients that never run in the repository’s unit tests. Documentation can explain both rules. A machine-readable check can tell the agent exactly which rule it broke.
+
+## Put the rules where the work happens
+
+OpenAI’s 2026 account of building a product with Codex describes using a short `AGENTS.md` as a map to versioned documentation, then turning some architectural constraints into lint and structural tests. This is an engineering account from one project. Its value is in the mechanisms it gives readers to test, rather than a universal productivity claim. [OpenAI’s harness engineering account](https://openai.com/index/harness-engineering/)
+
+A useful map tells the agent where to place a new feature, which fast checks to run first, and where the complete policy lives. Scope-specific examples are more useful than broad instructions such as “follow best practices.” For a reporting service, point to a functioning handler, a representative test, and the dependency direction from handlers to services to storage. Keep the examples close to the code they describe so that changes can update both in one pull request.
+
+Then make the fast path do mechanical work. An import boundary can inspect parsed module edges once and report the forbidden edge. A public response schema can catch a renamed field or a changed type. A behavioral test can use a fixed input to assert what a user receives. Those signals should tell the contributor which invariant failed and give enough context to locate the relevant module.
+
+## Six changes, three checks
+
+![Bar chart showing 2 of 6 regressions caught by behavior alone, 4 with a dependency rule, and 6 with an additional response schema.](/assets/research-2026/agents-algorithms/repo-harness.webp)
+
+I ran a small, deterministic fixture with six deliberately constructed failures. The behavior check examined a normalized total. It detected a wrong sum and a wrong sign. A dependency rule rejected two invalid dependencies. A response schema caught a field rename and a numeric value encoded as text. The script evaluates the checks independently, so a fast failure cannot hide what a later check would have detected.
+
+| Cumulative checks | Changes caught |
+| --- | ---: |
+| Normalized behavior | 2 of 6 |
+| Behavior and dependency direction | 4 of 6 |
+| Behavior, dependencies, and response schema | 6 of 6 |
+
+This is intentionally a coverage demonstration. Each pair was designed to exercise a different invariant. The fixture does not estimate the fraction of real regressions those checks catch and does not involve a coding model. The output does show what a richer pass condition can express. A single behavioral test could also validate the response schema explicitly. Which form is clearer depends on how many entry points use the contract. [Download the fixture and figure generator](/assets/research-2026/agents-algorithms/reproduce.py).
+
+## Run a fair repository experiment
+
+Choose six to twelve fresh maintenance tasks, preferably on branches that predate the fixes. Pair them by area and rough difficulty. Use the same agent, model, tool permissions, initial commit, and budget in each condition. Compare the current repository, the repository with a short instructions file, and the repository with that file plus mechanically enforced rules. Use isolated worktrees so a run cannot see patches from a previous attempt.
+
+Measure accepted patches, review time, and check failures by type. Keep a held-out behavior suite the agent cannot edit. Include some straightforward tasks that should succeed in every condition and some tasks where the architectural boundary genuinely matters. If every added rule concerns a contrived violation, the experiment mostly measures how well the benchmark matches the new rules.
+
+A helpful tool output might read:
+
+~~~text
+Invalid dependency in reports/ui/summary.ts
+  UI layer imports reports/storage/query.ts
+  Use the public reports/service interface instead.
+~~~
+
+The first line locates the defect. The second explains the observed edge. The third links the fix to a stable boundary. In a real repository, that replacement path should come from the checked-in contract and be verified alongside the code.
+
+Watch false rejections as carefully as misses. An import rule that blocks a legitimate dependency adds work, and an agent that sees vague failures may repeatedly rewrite correct code. A good harness moves review effort toward unanswered design questions while deciding the repetitive questions in milliseconds.

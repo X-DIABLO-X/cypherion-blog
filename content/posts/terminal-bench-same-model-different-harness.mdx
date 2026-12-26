@@ -1,0 +1,39 @@
+---
+title: "Same Model, Different Terminal Harness"
+description: "A twenty-row fixture shows how tool design can decide an agent benchmark before the model has a chance to reason."
+date: "2026-12-26"
+tags: ["AI Agents", "Evaluation", "Developer Tools"]
+kanji: "端末"
+accent: "blade"
+cover: "/assets/research-2026/evaluations/terminal-cover.webp"
+---
+
+A terminal command can exit successfully and still deliver bad evidence to the agent. Say the command prints a report with twenty rows. The wrapper shows eight to stay inside its output budget, drops the rest, and returns a normal exit code. The model adds the visible numbers and announces the total. It made a reasonable calculation from a very bad view of the task.
+
+A leaderboard row for a terminal agent is evidence about a model running under a particular harness. The harness decides what commands can run, how their output arrives, what remains in context, and when the agent must stop. Terminal‑Bench 2.0's January 2026 paper documented 89 tasks with tailored terminal environments and programmatic verification. The project has since published newer benchmark versions. The dataset version belongs in a comparison alongside the model and harness configuration. [Terminal‑Bench 2.0 paper](https://arxiv.org/abs/2601.11868) · [Terminal‑Bench project](https://www.tbench.ai/).
+
+## A tiny terminal task with a complete answer
+
+The local lab generates twenty TSV rows. Each row contains an ID and a value equal to its zero-based row index squared. The desired artifact is the sum of the value column. The first scripted wrapper simulates a truncated observation by giving its caller the first eight rows. The second uses the complete report as an artifact. The aggregation logic and fixture are identical.
+
+![The eight-row terminal preview returns a sum of 140. The full artifact returns 2470, matching the reference across twenty rows.](/assets/research-2026/evaluations/terminal-artifacts.webp)
+
+*Figure 1. An executed local fixture. The preview can observe eight rows and produces 140. The complete artifact provides twenty and produces the expected 2,470. Run `python evaluation-labs.py terminal`. [Download the Python lab](/assets/research-2026/evaluations/evaluation-labs.py).*
+
+The experiment is deliberately simpler than an agent task. It changes available evidence and uses a deterministic reader. A real model might notice that the first eight rows are a prefix and aggregate the original file directly. An honest truncation marker and a read-only file API give it the information needed to make that decision. One good result from this lab is an observation protocol that exposes the limits of the interface as structured data.
+
+| Observation field | Why the model or verifier needs it |
+| --- | --- |
+| Exit status | A partial view and a failed command are separate states |
+| Output complete | The agent can tell whether a displayed number covers all rows |
+| Retained artifact | The caller can page through a long result or compute against the full file |
+| Tool elapsed time | The harness can record which action exhausted the task budget |
+| Verification result | A confident summary cannot stand in for the required output file |
+
+## Compare the harnesses one control at a time
+
+Pick local tasks such as filtering a CSV, repairing a deterministic build, or generating a report from a directory of logs. Use a pinned harmless public subset if you want comparability, and add a few fixed local tasks so you can inspect the verifier. Keep the model revision, allowed operations, prompt, and wall-clock cap constant. Give each run a fresh environment with the same seeded fixture. Collect the emitted artifacts using a verifier independent of the agent's final response.
+
+A first A/B can use a capped observation with a truncation marker in both arms and add a retained artifact in one. A second comparison can keep artifacts in both arms and change how context is compacted when the session reaches a fixed threshold. Compare verifier pass rate and task time, but also record missing input, incorrect transformations, and timeouts in the raw trace. A higher score is easier to explain when the improvements line up with fewer failures in a particular tool state.
+
+Treat a benefit from output retention as a testable engineering hypothesis. Large traces might still make a narrower structured tool more economical. If a command's three interesting outputs are a file path, a count, and an exit status, encoding those directly can be more valuable than preserving several thousand lines of text. Benchmarks like Terminal‑Bench become more useful when a failed run points to a specific decision in the harness you can change and test.

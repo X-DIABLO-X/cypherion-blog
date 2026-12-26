@@ -1,0 +1,51 @@
+---
+title: "Can a 27B Local Model Clear a Real Coding Backlog?"
+description: "Use Qwen3.6-27B to build a repository-level comparison that measures accepted patches, hardware cost, and human review."
+date: "2026-12-26"
+tags: ["Language Models", "Developer Tools", "Evaluation"]
+kanji: "実装"
+accent: "blade"
+cover: "/assets/research-2026/evaluations/qwen-cover.webp"
+---
+
+The least impressive coding task in a backlog can be the most revealing. A sitemap should omit an archived entry. The fix sounds small until you find that the same reader powers the homepage, related posts, and generated routes. An agent can make the sitemap test green and quietly remove the article somewhere else. That's a useful test for a local model. It asks whether the model can find the boundary of a change and keep it there.
+
+Qwen3.6-27B makes that experiment practical on hardware short of a production cluster, depending on quantization and context. The Qwen team released it as a dense model and published coding evaluations along with serving examples. Those results identify a model worth testing. Your own backlog supplies a different distribution of code, missing context, and interruptions. [Qwen3.6-27B model card](https://huggingface.co/Qwen/Qwen3.6-27B).
+
+## Decide what “local” means first
+
+A useful lower bound comes from the weights. A nominal 27 billion parameters at 16 bits per parameter occupy about 50.29 GiB. At four bits the idealized payload is 12.57 GiB. This calculation multiplies 27 billion by the bytes per parameter and divides by $$2^{30}$$. It leaves out quantization metadata, runtime workspace, activations, and any tensors stored at higher precision. Figure 1 shows why a quantized file can look comfortable before the first long prompt arrives.
+
+![Idealized 27 billion parameter weight payloads at 16, 8 and 4 bits per parameter. The approximate sizes are 50.29, 25.15 and 12.57 GiB.](/assets/research-2026/evaluations/qwen-weights.webp)
+
+*Figure 1. Calculated payload only, before serving overhead. Reproduce it with `python evaluation-labs.py weights`. [Download the Python lab](/assets/research-2026/evaluations/evaluation-labs.py).*
+
+Test your longest prompt before selecting the context cap. Repository search results, tool transcripts, and repeated test errors all consume context. A setup that fits one completion can spill to the host, or require trimming history, when the agent retains a few large files in memory. Record quantization format, runtime and revision, context cap, model placement, and peak device and host memory. If offload is part of the intended deployment, leave it enabled and report it as part of that configuration.
+
+## Write the tests before the race
+
+Select twelve open tasks from a repository you control. Use four localized fixes, four changes that cross a module boundary, and four small features. Freeze a clean starting commit for each. Write one sentence about the behavior callers already depend on. Then write a failing behavior test for the change and a regression test for the adjacent contract.
+
+For a dated post archive, the failing case could specify that an archived slug is excluded from the sitemap. The adjacent check could keep the post's existing route accessible. For a timestamp change, test records around midnight UTC and preserve the order of items with equal timestamps. For a parser, cover a valid old input and one new input. A test should point at the behavior a future developer cares about.
+
+Run the base revision against the new tests and expect the new behavior check to fail. Run a separately reviewed patch and expect both checks to pass. Keep those evaluation tests outside the workspace the agent edits. The two-sided check makes it easier to spot a flaky fixture or a test that imposes more than the issue described. [Original SWE-bench paper](https://arxiv.org/abs/2310.06770).
+
+## Compare one local setup against one API setup
+
+Use the same harness and expose equivalent tools. Start both from the same commit and give them the same instructions, time limit, and test commands. Let each run read the allowed files and produce one patch. Pin the API snapshot when possible. Give every run a fresh worktree and start recording time when the task begins, then stop after the patch is ready for verification.
+
+Keep a row per task and run, including failures.
+
+| Field | What belongs in it |
+| --- | --- |
+| Accepted | Hidden behavior and regression checks pass, and review finds no unrelated change |
+| Time | Time to patch, time to public tests, and human review minutes |
+| Hardware | Peak host and device memory, context cap, and quantization format |
+| Cost | API usage plus separately stated local hardware or energy assumptions |
+| Failure | Locate the first meaningful failure in the trace, from a wrong assumption to a timeout |
+
+Run one pilot task in both setups to confirm the harness works, then exclude it from the comparison. If the local model times out on a large search result, keep that outcome. Next try a smaller search budget in an explicitly separate run. It is often actionable to learn that a checkpoint needs a narrower context or a faster test path even when its first score is ordinary. With twelve issues, share task-level outcomes alongside percentages so readers can tell whether the overall result depends on two tasks.
+
+## The result worth publishing
+
+The weight calculation above was run locally. The backlog comparison is a protocol for a future run. Its strongest result may be a split rather than a single ranking. The local setup might be inexpensive for well-scoped changes and expensive in reviewer time when a feature touches several modules. The difference matters because it tells you which work to route to which model and which part of your harness to improve first.

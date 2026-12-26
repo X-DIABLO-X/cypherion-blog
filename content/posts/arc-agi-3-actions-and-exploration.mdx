@@ -1,0 +1,37 @@
+---
+title: "ARC‑AGI‑3: How Many Moves Did It Take to Learn the Rules?"
+description: "An interactive reasoning benchmark changes the unit of evaluation from answers to actions. A toy experiment makes the trade-off visible."
+date: "2026-12-26"
+tags: ["AI Agents", "Evaluation", "Algorithms"]
+kanji: "探索"
+accent: "blade"
+cover: "/assets/research-2026/evaluations/arc-cover.webp"
+---
+
+A static puzzle gives you time to puzzle things out before writing down a guess. An unfamiliar game can charge you for every attempt to learn how it works. Imagine pushing a blue block into a marked square. It vanishes. You now have at least two explanations: the square consumed the block, or the square moved you to a different phase of the game. Your very next move can be a test that distinguishes between them. It can also waste part of your action budget.
+
+ARC‑AGI‑3 puts that sequence of decisions at the center of its evaluation. It uses abstract, turn-based environments where an agent must infer how actions change the observed state and what constitutes progress. Its 2026 technical report describes how human players establish action baselines. This lets the benchmark distinguish finishing a level efficiently from finishing after a long search. [ARC‑AGI‑3 technical report](https://arxiv.org/abs/2603.24621).
+
+## Count actions and track completion
+
+At the level-rule level, a solved level is credited using an action efficiency ratio, squared and capped at one. Simplifying to a single completed level, if the human baseline is $$H$$ actions and the agent uses $$A$$ actions, the score is $$\min(1,(H/A)^2)$$. An unsolved level earns zero. The published evaluation also aggregates across levels and environments, with additional weighting described in its report. Multiple actions have different roles even when they all cost one unit. Some gather information, some execute a policy, and some repeat a hypothesis the previous observation already rejected. [Scoring methodology in the ARC Prize report](https://arcprize.org/media/ARC_AGI_3_Technical_Report.pdf#page=11).
+
+Using twice as many actions as the baseline makes the score a quarter for that solved level. It is easy to confuse this score with a percentage of levels completed. Report both when reading or writing an evaluation. A strategy that finishes animals-and-blocks puzzles reliably can still struggle at a second task that looks similar but changes its hidden dynamics. The aggregate cannot tell you what it was doing when it burned those moves.
+
+## A toy case for purposeful exploration
+
+Consider a lock with three buttons that each must be used once in a hidden order. Every guess costs three presses. A small sign displays the first button, but reading the sign costs an action. The toy pins its secret to blue, white, orange, and its candidate generator tries orange first. Blind enumeration gets the correct order on its sixth guess. Inspecting the sign reduces it to the two blue-first guesses. A policy given the solution up front is an oracle and needs three presses.
+
+![Toy lock comparison. The known-order oracle takes three actions. Blind enumeration takes eighteen. Inspecting the sign and then making two guesses takes seven.](/assets/research-2026/evaluations/arc-actions.webp)
+
+*Figure 1. A local simulation with three buttons, a fixed secret, and a cost of one action to read the sign. The percentages apply the simplified squared action ratio to the toy oracle. This is an illustration and has no official ARC‑AGI‑3 runs behind it. Run `python evaluation-labs.py discovery`. [Download the Python lab](/assets/research-2026/evaluations/evaluation-labs.py).*
+
+The toy is intentionally favorable to inspection. Put the secret first in the guessed order and that single action becomes overhead. On a real environment, an agent doesn't even know what counts as a sign. What transfers is the experimental question. A run should record the observation that changed the next action. Once you can see the agent repeatedly paying to rediscover the same fact, you can test a memory change against that trace.
+
+## Compare two memory policies on public levels
+
+Pick a small fixed set of public environments and pin the environment and model versions. Run one policy with a fixed number of recent observations and actions. Run another with the same recent window and a brief structured summary of previous tests. Keep the model snapshot, allowed action encoding, total budget, and starting state constant. Set a common prompt-token ceiling or report the added context cost of the summary explicitly. Clear memory between independent runs; whether memory transfers between levels in one run should follow the setup you're evaluating.
+
+Track completion, actions to clear a level, repeated state-action pairs, and model tokens used. A repeated pair could be a deliberate loop required by the rules. Read a few traces and label those cases instead of counting them all as wasted actions. If the summary variant finishes in fewer actions but needs more reasoning tokens, keep the totals separate. They describe different costs.
+
+ARC Prize distinguishes the Standard harness and Provider Adapter configurations. Conversation state and provider-specific features can change how a model carries context, so mark which setup produced each run. A tiny public test is useful for debugging a harness. Use the official leaderboard and documented datasets when comparing named model results. [ARC Prize benchmarking tooling](https://docs.arcprize.org/tools/ARC-AGI-3-Benchmarking/benchmarking-agent) · [Official leaderboard](https://arcprize.org/leaderboard).

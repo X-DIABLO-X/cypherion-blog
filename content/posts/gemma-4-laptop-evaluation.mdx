@@ -1,0 +1,31 @@
+---
+title: "What Can Gemma 4 Do Entirely on a Laptop?"
+description: "Budget the actual packed weights, then test offline document and image understanding at fixed quality, latency, and memory targets."
+date: "2026-12-26"
+tags: ["AI Research", "Model Evaluation", "Local Inference"]
+kanji: "端末"
+accent: "blade"
+cover: "/assets/research-2026/inference/cover-gemma.webp"
+---
+
+An offline model is most useful at the moment a network call would be annoying. You may want to read a local receipt, recover a value from a PDF page, or explain the labels in a screenshot. If the model loads but makes the machine swap, the task will feel broken. If it responds quickly while misreading units, it will feel reliable only until the answer is used. A desktop evaluation should make those failures visible before the headline tokens-per-second number.
+
+Gemma 4 offers several sizes and architecture choices for local deployment. Google's model card makes an important distinction between effective and total parameters in the small models. E2B is listed at 2.3B effective parameters and 5.1B including the per-layer embedding tables. Those tables can be quick to look up and still contribute to storage and runtime memory behavior. A larger MoE variant uses a small active subset of its expert weights per token and generally needs to keep more of the full checkpoint available for routing. [Gemma 4 overview](https://deepmind.google/models/gemma/gemma-4/) · [Gemma 4 E2B model card](https://huggingface.co/google/gemma-4-E2B-it)
+
+## A memory estimate before loading
+
+A checkpoint with $$N$$ weights at ideal uniform precision $$b$$ bits per weight has a raw packed payload of $$Nb/8$$ bytes. At four bits, 12B nominal weights imply 6 decimal GB, 26B imply 13 GB, and 31B imply 15.5 GB. Those are deliberately idealized nominal-size estimates. Real files can use mixed precision and group scales, and device allocation adds runtime data structures. Reserving the entire GPU budget for the file leaves no room for the prompt state, scratch space, or the vision path.
+
+![Idealized packed weight payload at 4, 8, and 16 bits per weight for nominal 12B, 26B, and 31B Gemma 4 variants.](/assets/research-2026/inference/gemma.webp)
+
+*The chart is a memory-budget calculation with rounded model names. It contains no measured Gemma 4 process memory or quality results.* [Reproduction script](/assets/research-2026/inference/reproduce-figures.py)
+
+Disk size, process resident memory, and GPU memory are three distinct measurements. Memory mapping can defer part of the resident cost until weights are read. A system using unified memory can cross into swap without reserving dedicated VRAM. A runtime with CPU offload can succeed at loading a model but spend extra time moving or executing its layers. That is why a desktop article should report the runtime, model file, offload configuration, and actual memory high-water mark with every latency result. Runtime and model support also vary by backend and release. [Google's LiteRT desktop guidance](https://developers.googleblog.com/run-gemma-4-faster-on-desktop-with-new-litert-accelerators/)
+
+## The offline test I would run
+
+Build a small set of original documents before choosing the model. A receipt fixture can test decimal places, currency, date, and subtotal. A synthetic chart can ask for the second-highest bar and its units. A screenshot can have two visually similar rows so the answer depends on selecting the right one. Save a clean image and a degraded version of each fixture, with known expected fields and enough examples to report class-level failures.
+
+Start with E2B and E4B instruction-tuned weights if the selected runtime supports image input. Compare quantizations within a single model and the two model sizes within a common validated quantization setup. Use identical image resolution, chat template, prompt, decoding settings, and maximum response length. Require schema-valid JSON, score exact field matches and units, and keep a record of failures such as relying on the wrong row or adding a value absent from the image. Include a short text-only task to separate preprocessing cost from language generation.
+
+Measure cold load, prompt-to-first-token latency, median warm decode speed, and peak RAM and VRAM. Log whether the machine is plugged in, whether the GPU is being used, and whether it swaps. Schedule runs in alternating order to reduce thermal bias. Fetch the model files before starting and disable network access during the benchmark to verify the offline experience. The practical cutoff is the smallest configuration that passes an accuracy target and stays within a memory and latency budget. Even a failed run is informative if it tells readers where the laptop stops being a reasonable deployment.

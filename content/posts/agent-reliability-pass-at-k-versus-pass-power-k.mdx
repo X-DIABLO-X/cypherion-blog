@@ -1,0 +1,49 @@
+---
+title: "An Agent Passed Once. Will It Pass Five Times?"
+description: "Use pass@k and pass^k to separate the chance of finding one solution from the reliability of a workflow."
+date: "2026-12-26"
+tags: ["AI Agents", "Evaluation", "Testing"]
+kanji: "信頼"
+accent: "blade"
+cover: "/assets/research-2026/evaluations/reliability-cover.webp"
+---
+
+An assistant updates a project's release notes, runs the test suite, and produces a perfect patch on Tuesday. The same task on Friday gets stuck in the wrong directory and ends without a verified result. If you can review several candidate patches, Tuesday may be enough. If the assistant runs a daily maintenance workflow, Friday is exactly the outcome you need to measure.
+
+Agent evaluations use two nearby-looking metrics for those two cases. **Pass@k** asks whether at least one of $$k$$ attempts succeeds. **Pass raised to k**, written `pass^k`, asks whether every attempt succeeds. The former matters when a reliable verifier can identify a usable candidate. The latter is a useful view of consistency across fresh runs. The Codex/HumanEval paper popularized an estimator for pass@k, and Anthropic's 2026 agent evaluation guide discusses both metrics for real workflows. [HumanEval paper](https://arxiv.org/abs/2107.03374) · [Anthropic’s agent evaluation guide](https://www.anthropic.com/research/demystifying-evals-for-ai-agents).
+
+## One rate, two opposite curves
+
+If each independent attempt has success probability $$p$$, then at least one success requires avoiding the event in which all $$k$$ attempts fail. All-success requires $$k$$ successes in a row.
+
+$$
+\operatorname{pass@}k=1-(1-p)^k
+\qquad
+\operatorname{pass}^{k}=p^k
+$$
+
+The notation labels events in this independent model; production reports can estimate them from observations without claiming that adjacent attempts are independent. At $$p=0.8$$ and $$k=5$$, the first number is 99.968% and the second is 32.768%. Both numbers answer a precise question. A team making a retry decision needs to know which question its chart actually answers.
+
+![Two analytical curves diverging from 80% success per attempt. At five attempts, the chance of at least one success is about 100%, while the chance that every attempt succeeds is about 33%.](/assets/research-2026/evaluations/reliability-curves.webp)
+
+*Figure 1. Analytical curves under a fixed independent per-trial rate of 80%. A local simulation of 10,000 five-attempt groups produced 99.99% any-pass and 33.04% all-pass at a fixed seed. Run `python evaluation-labs.py reliability`. [Download the Python lab](/assets/research-2026/evaluations/evaluation-labs.py).*
+
+## Estimate both from a finite trial set
+
+Suppose you have $$n$$ fresh runs of a task, $$c$$ of them correct, and want the fraction of all groups of $$k\leq n$$ runs in that recorded sample that would pass each event. Sample subsets of trials uniformly without replacement. The count of subsets with zero successes is $$\binom{n-c}{k}$$ and the count with all successes is $$\binom{c}{k}$$. Divide both by the count of possible subsets, taking a binomial coefficient to be zero when its lower argument exceeds its upper one.
+
+$$
+\widehat{\operatorname{pass@}k}=1-\frac{\binom{n-c}{k}}{\binom{n}{k}}
+\qquad
+\widehat{\operatorname{pass}^{k}}=\frac{\binom{c}{k}}{\binom{n}{k}}
+$$
+
+With nine correct runs out of twelve and $$k=5$$, every five-run subset contains a success because there are only three failures. About 15.91% of those subsets contain five successes. A perfect observed pass@5 over that sample does not establish a perfect future success probability. The all-pass score makes its fragility harder to miss.
+
+## Build a repeatable CI gate
+
+Start with five or ten representative tasks and run each multiple times against a clean workspace. Keep the model snapshot, time limit, fixture, and tool surface fixed. Reserve secondary trials for known tricky cases such as timeouts and tasks that require preserving existing behavior. Grade artifacts with stable tests. A flaky test runner can make an agent look stochastic, so run its independent reference solution repeatedly before using the test as a gate.
+
+Calculate metrics per task and average those values. Pooling successes across tasks can obscure a systematic failure on one issue class. For practical use, show your raw counts and list common failure modes. If you need confidence intervals with many tasks, resample whole tasks so the repeated trials stay grouped. For a small suite, publish the individual task outcomes alongside the aggregate.
+
+Correlated runs change the decision. Retrying the exact prompt after a deterministic compiler error may generate essentially the same mistake. Reuse a failing test as explicit feedback and call that a different policy, then measure its end-to-end success under a fixed total budget. An all-pass metric can tell you where to look; a good trace tells you what deserves to change.

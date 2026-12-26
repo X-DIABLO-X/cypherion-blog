@@ -1,0 +1,43 @@
+---
+title: "Go’s Green Tea Collector on a Playlist Rewrite Workload"
+description: "A Go 1.26 A/B build compares collection CPU and wall time for an HLS-inspired allocator, with an experiment you can run on a real gateway."
+date: "2026-12-26"
+tags: ["Go", "Systems", "Benchmarks"]
+kanji: "回収"
+accent: "blade"
+cover: "/assets/research-2026/systems/go-gc-cover.webp"
+---
+
+A playlist rewrite is tiny compared with an encode job. It parses small strings, rewrites media entries, and hands a response back to a viewer. It is also precisely the kind of task that can repeat thousands of times as players refresh playlists or open renditions. That makes it a good place to ask a narrow question about Go 1.26: what changes when the same allocation workload uses the new garbage collector?
+
+Go 1.26 enabled Green Tea by default. Green Tea changes how the collector discovers and scans eligible heap objects, grouping marking work around spans to make memory accesses more local. A collector that touches related objects together has a better chance of reusing a cache line. The effect depends on what is allocated, how long objects survive, and where the references point. [Go 1.26 release notes](https://go.dev/doc/go1.26) · [Green Tea collector design](https://go.dev/blog/greenteagc).
+
+## What I measured
+
+The benchmark is a standalone Go program, inspired by the HLS origin’s playlist rewrite path. It generates one 90-segment playlist, then parses and rewrites it 30,000 times across four workers. Each rewrite allocates a slice and versioned segment strings. A bounded ring of recent responses keeps some results reachable while later allocations occur. The program checks that all 2.7 million segment rewrites were counted.
+
+The source and toolchain are identical between builds. One Go **1.26.0** executable uses the default collector. The other uses Go 1.26’s build-time opt-out, `GOEXPERIMENT=nogreenteagc`. Both use `GOGC=100` and `GOMAXPROCS=4`. The fixture warms up once and reports five batches. Runtime metrics give GC CPU seconds and completed GC cycles, while a wall clock records the batch duration. [Download the Go fixture](/assets/research-2026/systems/playlist-gc.go).
+
+![Wall time and garbage-collection CPU time for the Go 1.26 default and legacy collectors on the same synthetic playlist fixture.](/assets/research-2026/systems/go-gc.webp)
+
+The plotted samples come from an i5‑13500HX Windows host. Median wall time was **189.1 ms with Green Tea** and **174.7 ms with the legacy collector**. Median collection CPU was **124.4 versus 112.6 ms**. The runs are short, the two binaries ran consecutively, and the ranges overlap, so some of that difference could be run-order effects or other system activity. An allocation profile would help identify which collector improvements this workload could exercise. [Default collector samples](/assets/research-2026/systems/gc-green.json) · [Legacy collector samples](/assets/research-2026/systems/gc-legacy.json).
+
+## What the two clocks tell you
+
+Wall time is what the caller experiences. GC CPU is the runtime’s accounting of CPU capacity spent on collection, including work spread across workers. Adding collector CPU to wall time would double-count work. Conversely, a small change in GC CPU could still affect tail latency if allocation assists occur on critical goroutines. The number of cycles depends on the pacing policy and live heap. It does not, by itself, show how expensive each cycle was.
+
+A production gateway adds a different mix of object lifetimes. Network buffers may live until a slow client finishes. Request state and pooled objects can outlast a handler. Database and object-store calls can dominate wall time even if they allocate very little. The actual HLS origin also rewrites playlist URLs as part of serving a generation. This fixture exercises string and slice lifetimes in isolation. [HLS Engine source](https://github.com/X-DIABLO-X/HLS-ENGINE) · [HLS Engine article](/blog/hls-engine-fail-closed-video-pipeline/).
+
+## Reproduce and extend the run
+
+~~~bash
+go version
+go build -o playlist-green playlist-gc.go
+GOEXPERIMENT=nogreenteagc go build -o playlist-legacy playlist-gc.go
+GOGC=100 ./playlist-green
+GOGC=100 ./playlist-legacy
+~~~
+
+For a convincing gateway test, build both variants from the same commit. Replay a fixed list of playlist requests on a local stack and use the same inputs and worker limits. Alternate processes, warm the origin and manifests before collecting data, and record allocation rate, GC CPU, p50 and p99 request latency, and heap size. Separate cache hits from requests that reach the origin. Then vary the response lifetime, or use the heap profile to choose a real allocator worth targeting.
+
+The upgrade decision should use a distribution of real requests. The synthetic run still has a job. It shows exactly which allocations were present, gives the two builds equivalent work, and makes it harder to explain away noise with a release-note number.

@@ -1,0 +1,35 @@
+---
+title: "Will the Agent Read the Rule Before It Edits?"
+description: "Compare AGENTS.md and on-demand skills by measuring whether the right repository instructions arrive before the first meaningful change."
+date: "2026-12-26"
+tags: ["AI Agents", "Developer Tools", "Evaluation"]
+kanji: "手順"
+accent: "blaze"
+cover: "/assets/research-2026/evaluations/instructions-cover.webp"
+---
+
+Suppose a repository has an editorial rule tucked in a skill called `date`. It says to keep timestamps in UTC. Now hand an agent this task: “Fix the day shown in the RSS feed.” A human who knows the repository might go straight to the date rule. A skill router that matches the literal word `date` may go straight past it. The rule is correct and complete. It arrived too late.
+
+An `AGENTS.md` file offers a predictable place for repository instructions. Skills are packages with an instruction file and optional references, scripts, and assets. The formats can carry the same technical facts. Their delivery paths can be quite different depending on the agent harness. A repo instruction can appear at startup; a skill may need to be selected or loaded. Verify those behaviors in the actual runner before attributing a result to either format. [AGENTS.md format](https://agents.md/) · [Agent Skills specification](https://agentskills.io/specification).
+
+## What Vercel’s experiment found
+
+Vercel designed an evaluation around Next.js 16 APIs. Its no-documentation baseline and default skill condition both reached 53%. Explicit directions to use the skill raised the result to 79%. Its compressed documentation index embedded in `AGENTS.md` reached 100% on that evaluation. Those are the team's results for its chosen tasks and configurations. The experiment makes a useful case for measuring instruction discoverability before investing time in rewriting an instruction's contents. [Vercel’s January 2026 evaluation](https://vercel.com/blog/agents-md-outperforms-skills-in-our-agent-evals).
+
+![Vercel’s published task pass rates were 53% for baseline and default skill, 79% for explicitly invoked skills, and 100% for the startup documentation index.](/assets/research-2026/evaluations/instructions-rates.webp)
+
+*Figure 1. Published Next.js 16 task results reproduced as a chart. The rates come from Vercel and have not been reproduced here.*
+
+The downloadable toy isolates a retrieval effect with six tasks and three rules. Each rule has two aliases. Exact lookup by the skill's primary name routes three of six tasks correctly. A startup alias index routes all six by construction. A no-documentation route finds none because the rules exist only in the fixture. This is the output of a small deterministic dispatcher, with no model behavior inferred from it. Run `python evaluation-labs.py routing` to see which mechanism the fixture isolates. [Download the Python lab](/assets/research-2026/evaluations/evaluation-labs.py).
+
+## Design a comparison for your own repository
+
+Choose eight to twelve small changes spread across the repo. Include tasks for which you know an obscure but genuine convention. A test might edit redirects that must preserve the canonical trailing slash, or add a post that needs a particular publication-time format. Keep a record of the exact rule and a behavior check that fails if the rule is missed. Include a few neutral tasks where none of the special instructions are applicable.
+
+Run three fresh worktrees per task with the same model and tool limits. One has neither source of instructions, one has the relevant rules in an agent skill, and one describes the same rules in a repository instruction file or a compact index. Give the skill condition a realistic description. Preserve the same substantive information across the two documented conditions, and record how you handle instructions loaded by the tooling before the model runs.
+
+Compare whether the agent saw the relevant rule **before the first edit**, whether its final patch obeyed the rule, and whether verification passed. Measure startup context separately from total tokens. If you only count passing patches, you'll miss the difference between an agent that found the documentation and one that happened to choose the same behavior on its own. Inspect cases where the agent read the rule and still failed. These point toward ambiguous guidance, competing instructions, or tooling that made the correct operation unavailable.
+
+## Let the rules earn their place
+
+A three-line instruction about a public contract can pay for itself in every relevant task. A long copied manual may take space from the actual problem. The small hybrid worth testing is to keep paths, entry points, and hard repository constraints easy to discover and use a skill for workflows that need a richer procedure. The important metric is how often the right information shows up just before the decision that needs it.

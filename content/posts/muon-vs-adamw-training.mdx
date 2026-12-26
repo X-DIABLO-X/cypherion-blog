@@ -1,0 +1,35 @@
+---
+title: "Muon vs. AdamW Depends on Where You Stop the Clock"
+description: "What a gradient's singular values reveal about Muon, and how to compare optimizers on a small decoder without giving one an unfair head start."
+date: "2026-12-26"
+tags: ["AI Research", "Optimization", "Training"]
+kanji: "最適"
+accent: "blade"
+cover: "/assets/research-2026/inference/cover-muon.webp"
+---
+
+The fastest curve at 2,000 training steps can be the slower curve at 20,000. That possibility makes optimizer benchmarks awkward. One optimizer may look good early because its learning rate spends more time near a favorable setting. Another may win per token but run less efficiently per optimizer step. A sensible comparison needs a clock, a token counter, and an agreed finish line.
+
+An ICLR 2026 study compared ten language-model pretraining optimizers across model sizes from 0.1B to 1.2B parameters. The authors reported that learning-rate and other tuning choices can change rankings. They also found that the advantage of their best matrix-based methods over a tuned AdamW baseline shrank at larger sizes in their setup. This makes Muon interesting precisely because a tiny run will teach you about the mechanics without settling the production answer. [ICLR 2026 optimizer study](https://proceedings.iclr.cc/paper_files/paper/2026/hash/ea4f0a6ad7088c9b93f22d74c0c9e8c2-Abstract-Conference.html)
+
+## How a matrix update differs
+
+AdamW maintains elementwise estimates of gradient mean and second moment. The second moment changes how far each coordinate moves. It also applies weight decay separately from the adaptive update, which matters because injecting a regularization term into the gradient subjects it to the same adaptive scaling as the rest of the gradient. [AdamW paper](https://arxiv.org/abs/1711.05101)
+
+Muon operates on momentum updates of suitable matrix-shaped parameters. In the exact polar-factor picture, write a matrix as $$G=U\Sigma V^\mathsf{T}$$. Replacing the nonzero singular values by ones changes the scales of the update directions while preserving the corresponding singular vectors. Exact SVD would be expensive to repeat for large layers, so practical implementations use a short polynomial iteration with matrix multiplies. An optimizer configuration still needs a policy for embeddings, biases, normalization vectors, and other parameters outside the chosen matrix group. Using the same optimizer label is insufficient if the parameter groups differ. [Muon scaling study](https://arxiv.org/abs/2502.16982) · [PyTorch Muon documentation](https://docs.pytorch.org/docs/stable/generated/torch.optim.Muon.html)
+
+## A tiny gradient you can reason about
+
+In the local experiment, a diagonal toy gradient has 24 singular values spread geometrically from 0.001 to 1. We scale by its Frobenius norm, then apply the teaching iteration $$x \mapsto 1.5x - 0.5x^3$$ to the spectrum. A moderate singular value approaches one earlier than a tiny one. In FP64 NumPy the smallest value is 0.0051 after five iterations, 0.0387 after ten, and 0.9939 by twenty. The leading values reach about one earlier.
+
+![Singular values from a toy gradient before and after five, ten, and twenty cubic polar iterations.](/assets/research-2026/inference/muon.webp)
+
+*This is a cubic Newton–Schulz illustration, using simple coefficients. It is separate from a particular Muon implementation or a language-model training run.* [Reproduction script](/assets/research-2026/inference/reproduce-figures.py)
+
+The toy curve shows why iteration count, scaling, precision, and choice of polynomial matter. Two implementations may reshape the smallest directions differently while still producing a useful update. The metric for a language model remains held-out loss at a fixed resource budget.
+
+## Use a comparison that can fail
+
+The [Xeon-1 training report](/blog/training-xeon-1-a-493m-parameter-llm-from-scratch/) has a smoke-run design that can be adapted into a paired optimizer test. Start with a smaller decoder, a frozen tokenizer and data order, and a fixed deployment environment. For each seed, start both arms from identical weights. Use AdamW for embeddings and normalization vectors in both arms, and swap the eligible matrices to Muon in the experimental arm. Disclose optimizer parameter groups, weight decay semantics, schedule shape, precision, and coefficient selection.
+
+Give each arm equivalent tuning runs over its plausible learning rates, then reserve several fresh seeds for measuring the chosen configuration. Evaluate both optimizers at the same token budget, the same elapsed-time checkpoints, and a predeclared loss target. Log time per step and peak memory separately. Compare schedule warmup and decay before interpreting early curves. The result might be a better token budget, a cheaper time to target, or a useful null. Each would tell you something the early training curve alone cannot.

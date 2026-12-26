@@ -1,0 +1,33 @@
+---
+title: "Xeon-3 and Qwen3.5 Keep Different Kinds of Memory"
+description: "The same three-to-one cadence can conceal different mixers, state shapes, and layer schedules. Compare the designs without mixing up their checkpoints."
+date: "2026-12-26"
+tags: ["AI Research", "Language Models", "ML Systems"]
+kanji: "記憶"
+accent: "blade"
+cover: "/assets/research-2026/inference/cover-hybrid.webp"
+---
+
+One useful thing about Qwen3.5-2B's model card is that you can count its layers in groups of four. Three use Gated DeltaNet and one uses gated attention. Put that next to Xeon‑3 v8, where three out of four block visits are recurrent and the fourth uses full grouped-query attention, and it is tempting to call the architectures equivalent. The similar cadence makes the differences easier to see. The two decoders store different shapes, apply different recurrent updates, and order their weights differently across depth. [Qwen3.5-2B model card](https://huggingface.co/Qwen/Qwen3.5-2B) · [Xeon-3 architecture report](/blog/xeon-3-hybrid-language-model-from-scratch/)
+
+## A matrix state and a list of tokens
+
+A full-attention block keeps a sequence of key and value entries. A later query can directly select useful earlier positions through their learned key representations. Its token-indexed storage grows with context length. Recurrent mixers instead summarize their past in a fixed-size matrix per head. A delta update reads the current association in the direction of a key, then uses the difference between what it read and what arrived to update the state. A gate can let old state fade over time. Later queries read through this compressed state, so the model has to learn what to keep and what it can overwrite. Periodic full-attention blocks preserve a mechanism for directly addressing past tokens. [Gated DeltaNet paper](https://arxiv.org/abs/2412.06464) · [Grouped-query attention paper](https://arxiv.org/abs/2305.13245)
+
+Qwen3.5-2B's disclosed layout is six copies of a group containing three Gated DeltaNet layers followed by one gated-attention layer, for 24 layers. The gated-attention sublayers use eight query heads and two key/value heads of width 256. Xeon‑3 v8 stores 28 blocks and runs 40 visits by executing its twelve middle blocks twice. That produces 30 recurrent and 10 attention visits, with a separate state for each visit. Its attention has four KV heads of width 128. Both end up with 512 channels of keys and 512 of values per full-attention visit in these configurations, but their number of attention visits differs. The Xeon recurrent path also has its own bounded update, and its shared middle visits introduce extra depth mixing that the shared attendance ratio doesn't capture.
+
+## An honest chart needs a third model
+
+It's hard to isolate the effect of the cadence by directly comparing two models with different widths, tokenizers, checkpoints, and training recipes. Instead the figure uses a matched toy decoder with 24 visits. The dense arm gives each visit four BF16 KV heads of width 64. The hybrid arm changes 18 visits to recurrent ones with four FP32 matrices of shape 64 × 64, and leaves the other six as attention.
+
+![Logical state payload of a 24-visit all-attention toy decoder compared with a toy decoder with 18 recurrent visits and six full-attention visits.](/assets/research-2026/inference/hybrid.webp)
+
+*At 128K input tokens the toy dense configuration holds 3,072 MiB and the hybrid one holds 769.125 MiB. The hybrid arm pays a fixed recurrent charge of 1.125 MiB and retains linear context growth from its remaining attention visits.*
+
+The count uses two KV tensors per attention visit and one state matrix per recurrent head. It ignores convolution and implementation buffers. Those caveats matter at small batch sizes, and multiply under a high-concurrency server. A framework may also materialize padding or allocate a different cache precision for matrix state. [Toy calculator and chart](/assets/research-2026/inference/reproduce-figures.py)
+
+## What to compare on real checkpoints
+
+Train small variants with identical tokenizers, data order, hidden widths and token budgets. Sweep the recurrent-to-attention ratio with an all-attention baseline. Evaluate validation loss, exact recall for random associations, and a repeated-key interference test that separates useful updates from overwriting an older value. For a matched hidden shape, log the actual state allocated after a warmup prefill at each length. If adding recurrent layers preserves loss but weakens targeted retrieval at long distances, that reveals a specific accuracy cost of the cheaper state.
+
+Separately measure the released Qwen checkpoint and an available Xeon checkpoint as systems, keeping each within a tested runtime configuration. Report weights, KV, and recurrent state separately. Match the same prompts and output lengths and disclose training stage and tokenizer differences. That comparison can answer which checkpoint is practical for a particular job. The controlled toy and training comparisons are the ones that explain whether the layout caused the result.
