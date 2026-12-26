@@ -3,7 +3,6 @@
 import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import PostCard from "./PostCard";
-import FeaturedPost from "./FeaturedPost";
 import type { PostMeta } from "@/lib/posts";
 
 const TOPIC_PREVIEW_COUNT = 5;
@@ -32,10 +31,6 @@ export default function BlogExplorer({
     });
   }, [posts, query, activeTag]);
 
-  // The lead spread only makes sense on the unfiltered view — once someone is
-  // searching, every result should be weighted the same.
-  const isBrowsing = !query.trim() && !activeTag;
-  const featured = isBrowsing ? filtered[0] : null;
   const topTopics = tags.slice(0, TOPIC_PREVIEW_COUNT);
   const moreTopics = tags.slice(TOPIC_PREVIEW_COUNT);
   const activeExtraTopic = moreTopics.find(({ tag }) => tag === activeTag);
@@ -60,14 +55,10 @@ export default function BlogExplorer({
 
   return (
     <>
-      {featured && <FeaturedPost post={featured} />}
-
       <div id="entries" className="scroll-mt-20 border-b-2 border-ink pb-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-2">
-            <h2 className="display whitespace-nowrap text-3xl md:text-4xl">
-              {isBrowsing ? "ALL ENTRIES" : "RESULTS"}
-            </h2>
+            <h1 className="display whitespace-nowrap text-3xl md:text-4xl">ALL ENTRIES</h1>
             <span role="status" className="text-xs text-ink/60">
               {filtered.length} {filtered.length === 1 ? "post" : "posts"}
             </span>

@@ -28,7 +28,7 @@ const socials = [
 ];
 
 const links = [
-  { href: "/", label: "ALL ENTRIES" },
+  { href: "/blog/", label: "ALL ENTRIES" },
   { href: site.portfolio, label: "PORTFOLIO", external: true },
 ];
 

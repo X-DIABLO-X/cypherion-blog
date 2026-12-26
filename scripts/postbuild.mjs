@@ -20,8 +20,10 @@ function getSlugs() {
 
 function writeSitemap() {
   const slugs = getSlugs();
+  const buildDate = new Date().toISOString().slice(0, 10);
   const urls = [
-    { loc: `${siteUrl}/`, lastmod: new Date().toISOString().slice(0, 10) },
+    { loc: `${siteUrl}/`, lastmod: buildDate },
+    { loc: `${siteUrl}/blog/`, lastmod: buildDate },
     ...slugs.map((slug) => {
       const raw = fs.readFileSync(
         fs.existsSync(path.join(postsDir, `${slug}.mdx`))
