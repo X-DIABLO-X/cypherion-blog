@@ -1,7 +1,8 @@
 ---
 title: "The Best Coding Model Depends on the Dollar Cap"
 description: "Compare frontier models by accepted patches at a fixed cost, with a reproducible budget curve and a reviewable task protocol."
-date: "2026-12-16"
+date: "2026-12-26"
+archiveOrder: 3
 tags: ["Language Models", "Evaluation", "Developer Tools"]
 kanji: "予算"
 accent: "blaze"
@@ -16,7 +17,7 @@ Large benchmark suites provide valuable context. Artificial Analysis, for exampl
 
 For a model charged by token, sum billable usage separately for uncached input, cached input, output and any separately charged operation. Record what the provider actually classified. Counting an entire repeated prompt at its nominal input price can overstate the bill when a cache is active. Counting visible tokens alone can understate it if the vendor bills internal reasoning as output usage. Add tooling or sandbox fees if they are part of the policy you would deploy. Keep reviewer minutes as a separate outcome until there is a defensible conversion to dollars.
 
-Here is a concrete arithmetic example using the prices documented for GPT‑6.3 Astra at the time of writing. At eight dollars per million uncached input tokens and forty dollars per million output tokens, 30,000 input tokens and 7,000 output tokens cost twenty-four and twenty-eight cents respectively. The total is fifty-two cents before any additional tool charges or applicable discounts. This is an illustration of accounting, with no Astra run behind it. [GPT‑6.3 API guide](https://developers.openai.com/api/docs/guides/latest-model?model=gpt-6.3-astra).
+Here is a concrete arithmetic example using the December 2026 API prices for GPT‑6.3 Astra, released on December 11. At eight dollars per million uncached input tokens and forty dollars per million output tokens, 30,000 input tokens and 7,000 output tokens cost twenty-four and twenty-eight cents respectively. The total is fifty-two cents before any additional tool charges or applicable discounts. This is an illustration of accounting, with no Astra run behind it. [Release date](https://deploymentsafety.openai.com/gpt-6-3-astra) · [GPT‑6.3 API guide](https://developers.openai.com/api/docs/guides/latest-model?model=gpt-6.3-astra).
 
 ## Put the portfolio on a curve
 

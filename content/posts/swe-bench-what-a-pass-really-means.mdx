@@ -1,7 +1,8 @@
 ---
 title: "A Correct Patch Can Fail a Coding Benchmark"
 description: "SWE-bench's 2026 audit, a runnable Python counterexample, and a better contract for evaluating software patches."
-date: "2026-03-10"
+date: "2026-12-26"
+archiveOrder: 25
 tags: ["AI Agents", "Testing", "Evaluation"]
 kanji: "検証"
 accent: "blaze"
@@ -26,7 +27,7 @@ One grader inflates the score; another suppresses it. The matrix turns the usual
 
 ## Calibrate both ends
 
-Scale's SWE‑Bench Pro V2 describes a two-sided acceptance gate in task construction. An empty patch should fail, and the reference patch should pass. Both checks are worth adding when you write a local evaluation. Run each in the same test environment with the same dependencies and fixtures. If an untouched commit passes, the task doesn't distinguish the desired behavior. If the reference fails, the task or environment needs diagnosis before a model's score means anything. [Scale’s SWE‑Bench Pro V2 write-up](https://labs.scale.com/blog/swe-bench-pro-v2?trk=article-ssr-frontend-pulse_little-text-block).
+In its September 22, 2026 release, Scale described a two-sided acceptance gate for SWE‑Bench Pro V2 tasks. An empty patch should fail, and the reference patch should pass. Both checks are worth adding when you write a local evaluation. Run each in the same test environment with the same dependencies and fixtures. If an untouched commit passes, the task doesn't distinguish the desired behavior. If the reference fails, the task or environment needs diagnosis before a model's score means anything. [Scale’s SWE‑Bench Pro V2 write-up](https://labs.scale.com/blog/swe-bench-pro-v2?trk=article-ssr-frontend-pulse_little-text-block).
 
 The two-sided gate would still accept a grader that rejects the alternate sorting patch. Add a third check for plausible alternative implementations where feasible. You can also deliberately write a near miss, such as a solution that sorts the words but mutates the input, to see whether a test catches the behavior you care about. Expand the set with edge cases taken from callers. A name formatter's Unicode cases matter; the specific loop used to implement them generally doesn't.
 

@@ -52,7 +52,7 @@ export function getAllPosts(): PostMeta[] {
     .map((slug) => {
       const raw = fs.readFileSync(findFile(slug), "utf8");
       const { data, content } = matter(raw);
-      return {
+      const post: PostMeta = {
         slug,
         title: data.title as string,
         description: data.description as string,
@@ -63,8 +63,12 @@ export function getAllPosts(): PostMeta[] {
         cover: (data.cover as string) ?? "",
         readingTime: readingTimeFor(content),
       };
+      const archiveOrder = typeof data.archiveOrder === "number" ? data.archiveOrder : Infinity;
+      return { post, archiveOrder };
     })
-    .sort((a, b) => (a.date < b.date ? 1 : -1));
+    .sort((a, b) => b.post.date.localeCompare(a.post.date) ||
+      a.archiveOrder - b.archiveOrder || a.post.slug.localeCompare(b.post.slug))
+    .map(({ post }) => post);
 }
 
 export async function getPostBySlug(slug: string): Promise<Post | null> {

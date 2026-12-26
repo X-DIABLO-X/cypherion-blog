@@ -42,6 +42,11 @@ The filename becomes the slug (`/blog/your-slug/`). Reading time is computed fro
 word count — no field to fill in. `src/lib/posts.ts` and `src/lib/markdown.ts` are the
 only two files that touch content; nothing else needs to change to add a post.
 
+Use the actual public release date of the article in UTC for `date`. Dates of
+papers, product releases, and experiments belong in the body with their sources.
+For entries published on the same day, an optional `archiveOrder` puts lower
+numbers first without changing the displayed or shared publication date.
+
 ## Art
 
 Every illustration in `public/assets/` was generated to one house style — heavy brush
