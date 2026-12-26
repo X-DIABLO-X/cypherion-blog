@@ -254,12 +254,16 @@ body {
 /* ---------- Custom cursor ---------- */
 
 @media (pointer: fine) {
-  /* Native modal dialogs sit above the site's custom cursor in the top layer. */
+  /* A top-layer dialog can provide its own copy of the site cursor. */
   body.cursor-hidden:not(:has(dialog:modal)),
   body.cursor-hidden:not(:has(dialog:modal)) * {
     cursor: none !important;
   }
-  body:has(dialog:modal) [data-custom-cursor] { visibility: hidden; }
+  body:has(dialog:modal) [data-custom-cursor="page"] { visibility: hidden; }
+  .diagram-dialog:modal:has([data-custom-cursor="dialog"][data-visible]),
+  .diagram-dialog:modal:has([data-custom-cursor="dialog"][data-visible]) * {
+    cursor: none !important;
+  }
 }
 
 /* ==========================================================================
@@ -579,7 +583,8 @@ body:has(.diagram-dialog[open]) { overflow: hidden; }
 .diagram-actions button:not(:disabled):hover, .diagram-actions a:hover { background: var(--ink); color: var(--paper); }
 .diagram-actions span { min-width: 4ch; text-align: center; }
 .diagram-dialog :focus-visible { outline: 2px solid var(--blade); outline-offset: 1px; }
-.diagram-viewport { overflow: auto; flex: 1; min-height: 0; overscroll-behavior: contain; background: #c9c8c9; }
+.diagram-viewport { overflow: auto; flex: 1; min-height: 0; scrollbar-gutter: stable both-edges;
+  overscroll-behavior: contain; background: #c9c8c9; }
 .diagram-viewport.is-grabbing { cursor: grabbing; }
 .diagram-canvas { display: grid; place-items: center; width: max-content; min-width: 100%; min-height: 100%; }
 .diagram-canvas > img { display: block; max-width: none; flex: none; user-select: none; }

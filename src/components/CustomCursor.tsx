@@ -9,7 +9,7 @@ type Mode = "default" | "link" | "panel" | "text";
  * reticle that eases behind it, and a soft ink smudge further back.
  * Only mounts for fine pointers — touch devices keep native behaviour.
  */
-export default function CustomCursor() {
+export default function CustomCursor({ inDialog = false }: { inDialog?: boolean }) {
   const nib = useRef<HTMLDivElement>(null);
   const ring = useRef<HTMLDivElement>(null);
   const smudge = useRef<HTMLDivElement>(null);
@@ -26,8 +26,8 @@ export default function CustomCursor() {
 
     const boot = window.setTimeout(() => {
       setEnabled(true);
-      document.body.classList.add("cursor-hidden");
-    }, 250);
+      if (!inDialog) document.body.classList.add("cursor-hidden");
+    }, inDialog ? 0 : 250);
 
     const target = { x: innerWidth / 2, y: innerHeight / 2 };
     const ringPos = { ...target };
@@ -49,6 +49,9 @@ export default function CustomCursor() {
     };
 
     const tick = () => {
+      if (nib.current) {
+        nib.current.style.transform = `translate3d(${target.x}px, ${target.y}px, 0) translate(-50%, -50%)`;
+      }
       ringPos.x += (target.x - ringPos.x) * 0.16;
       ringPos.y += (target.y - ringPos.y) * 0.16;
       smudgePos.x += (target.x - smudgePos.x) * 0.07;
@@ -72,30 +75,33 @@ export default function CustomCursor() {
       else setMode("default");
     };
 
-    const onLeave = () => setVisible(false);
-    const onEnter = () => setVisible(true);
+    const onLeave = () => {
+      visibleRef.current = false;
+      setVisible(false);
+      setDown(false);
+    };
     const onDown = () => setDown(true);
     const onUp = () => setDown(false);
 
     window.addEventListener("pointermove", onMove, { passive: true });
     window.addEventListener("mouseover", onOver, { passive: true });
     document.addEventListener("mouseleave", onLeave);
-    document.addEventListener("mouseenter", onEnter);
     window.addEventListener("pointerdown", onDown);
     window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
 
     return () => {
       window.clearTimeout(boot);
       cancelAnimationFrame(frame);
-      document.body.classList.remove("cursor-hidden");
+      if (!inDialog) document.body.classList.remove("cursor-hidden");
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("mouseover", onOver);
       document.removeEventListener("mouseleave", onLeave);
-      document.removeEventListener("mouseenter", onEnter);
       window.removeEventListener("pointerdown", onDown);
       window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
     };
-  }, []);
+  }, [inDialog]);
 
   if (!enabled) return null;
 
@@ -105,7 +111,8 @@ export default function CustomCursor() {
   return (
     <div
       aria-hidden
-      data-custom-cursor
+      data-custom-cursor={inDialog ? "dialog" : "page"}
+      data-visible={visible ? "true" : undefined}
       className="pointer-events-none fixed inset-0 z-[95]"
       style={{ opacity: visible ? 1 : 0, transition: "opacity 0.25s" }}
     >
