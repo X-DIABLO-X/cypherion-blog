@@ -170,7 +170,7 @@ export default function DiagramViewer({ scopeId }: { scopeId: string }) {
             <button type="button" ref={closeButton} onClick={() => dialog.current?.close()}>Close</button>
           </div>
         </div>
-        <div ref={viewport} tabIndex={0} className="diagram-viewport" data-lenis-prevent data-cursor="panel"
+        <div ref={viewport} tabIndex={0} className="diagram-viewport" data-lenis-prevent
           aria-label="Scrollable diagram" onPointerDown={startDrag} onPointerMove={moveDrag}
           onPointerUp={endDrag} onLostPointerCapture={endDrag} onPointerCancel={endDrag}>
           <div className="diagram-canvas" style={zoom > 1 ? { padding: `${frame.height / 2}px ${frame.width / 2}px` } : undefined}>

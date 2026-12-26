@@ -105,9 +105,8 @@ export default function CustomCursor({ inDialog = false }: { inDialog?: boolean 
 
   if (!enabled) return null;
 
-  const pageRingSize = mode === "link" ? 54 : mode === "panel" ? 68 : mode === "text" ? 30 : 34;
-  const ringSize = inDialog ? 16 : pageRingSize;
-  const nibSize = inDialog ? (down ? 6 : 4) : (down ? 12 : mode === "link" ? 8 : 6);
+  const ringSize = mode === "link" ? 54 : mode === "panel" ? 68 : mode === "text" ? 30 : 34;
+  const nibSize = down ? 12 : mode === "link" ? 8 : 6;
 
   return (
     <div

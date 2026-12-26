@@ -53,7 +53,7 @@ export default function PostCard({ post, index }: { post: PostMeta; index: numbe
             <span>{post.readingTime} MIN</span>
           </div>
 
-          <h3 className="display entry-title mt-2.5 text-[1.5rem] transition-colors group-hover:text-blade">
+          <h3 className="display entry-card-title mt-2.5 text-[1.5rem] transition-colors group-hover:text-blade">
             {post.title}
           </h3>
 
