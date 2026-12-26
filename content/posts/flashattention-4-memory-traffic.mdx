@@ -5,7 +5,7 @@ date: "2026-12-26"
 tags: ["AI Research", "GPU", "Inference"]
 kanji: "帯域"
 accent: "blade"
-cover: "/assets/research-2026/inference/cover-flashattention.webp"
+cover: "/assets/research-2026/manga/flashattention-4-memory-traffic.webp"
 ---
 
 At 32,768 tokens, one dense attention score matrix has more than a billion entries. Even at two bytes per entry it occupies 2 GiB for a single head. All those scores only exist to compute a weighted sum. If we can calculate the sum a tile at a time, the full score matrix never needs to leave the arithmetic that produced it. That was the opening for FlashAttention. The fourth version asks what happens after enough memory traffic has been removed that the GPU's other bottlenecks become visible. [Original FlashAttention paper](https://arxiv.org/abs/2205.14135) · [FlashAttention-4 paper](https://arxiv.org/abs/2603.05451)

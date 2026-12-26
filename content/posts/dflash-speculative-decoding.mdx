@@ -5,7 +5,7 @@ date: "2026-12-26"
 tags: ["AI Research", "Inference", "Language Models"]
 kanji: "予測"
 accent: "blade"
-cover: "/assets/research-2026/inference/cover-dflash.webp"
+cover: "/assets/research-2026/manga/dflash-speculative-decoding.webp"
 ---
 
 A code completion often starts with tokens the model barely has to think about. It may know how to indent the next line, close a parenthesis, and repeat a variable name. In ordinary autoregressive decoding, each of those tokens still takes its own sequential model pass. Speculative decoding gambles that a smaller model can guess a useful prefix and a larger one can check the guess together. The gamble has two costs, draft generation and verification, and pays only for the longest prefix that survives. [Speculative decoding paper](https://proceedings.mlr.press/v202/leviathan23a.html)

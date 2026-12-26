@@ -5,7 +5,7 @@ date: "2026-12-26"
 tags: ["AI Research", "Inference", "ML Systems"]
 kanji: "分離"
 accent: "blaze"
-cover: "/assets/research-2026/inference/cover-vllm.webp"
+cover: "/assets/research-2026/manga/vllm-prefill-decode-disaggregation.webp"
 ---
 
 When a serving system receives a long prompt, the first stage processes the prompt tokens together. Afterward it emits one token at a time. If those two operations share a GPU, a large prefill can delay the next token for another request that's already streaming. Splitting them sounds like a clean fix. Now a large prompt has to cross a different boundary. The prefiller needs to hand the decoder the attention state it just computed, which turns part of the latency problem into a transfer problem. [vLLM's 2026 serving guide](https://vllm.ai/blog/2026-09-29-disaggregated-serving-guide)

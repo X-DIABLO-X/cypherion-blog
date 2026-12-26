@@ -5,7 +5,7 @@ date: "2026-12-26"
 tags: ["AI Research", "Language Models", "ML Systems"]
 kanji: "記憶"
 accent: "blade"
-cover: "/assets/research-2026/inference/cover-hybrid.webp"
+cover: "/assets/research-2026/manga/xeon-3-qwen35-hybrid-attention.webp"
 ---
 
 One useful thing about Qwen3.5-2B's model card is that you can count its layers in groups of four. Three use Gated DeltaNet and one uses gated attention. Put that next to Xeon‑3 v8, where three out of four block visits are recurrent and the fourth uses full grouped-query attention, and it is tempting to call the architectures equivalent. The similar cadence makes the differences easier to see. The two decoders store different shapes, apply different recurrent updates, and order their weights differently across depth. [Qwen3.5-2B model card](https://huggingface.co/Qwen/Qwen3.5-2B) · [Xeon-3 architecture report](/blog/xeon-3-hybrid-language-model-from-scratch/)

@@ -5,7 +5,7 @@ date: "2026-12-26"
 tags: ["AI Research", "Inference", "Quantization"]
 kanji: "圧縮"
 accent: "blade"
-cover: "/assets/research-2026/inference/cover-turboquant.webp"
+cover: "/assets/research-2026/manga/turboquant-kv-cache-compression.webp"
 ---
 
 Weights are the first thing people count when fitting a language model on a GPU. The second bill arrives as soon as someone gives it a long prompt. The key and value tensors retained for future attention steps scale with context length and concurrent sequences, even when the weights are constant. For a decoder with 32 attention layers, eight KV heads, head width 128, and BF16 cache entries, each token costs 128 KiB across the stack. A single 32K-token sequence retains about 4 GiB of KV payload under those assumptions. A serving engine can hit the cache ceiling with room left for the checkpoint.
