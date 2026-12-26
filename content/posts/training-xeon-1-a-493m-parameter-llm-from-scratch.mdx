@@ -1,0 +1,154 @@
+---
+title: "Xeon-1: Training a 493M-Parameter Decoder on Eight TPU Devices"
+description: "Inside a from-scratch Transformer pretraining run, from byte-level BPE and grouped-query attention to sharded checkpoints and an observed TPU resume."
+date: "2026-12-26"
+tags: ["Language Models", "ML Systems", "TPU"]
+kanji: "学習"
+accent: "blade"
+cover: "/assets/cover-xeon-1-manga.webp"
+---
+
+When the Xeon-1 notebook opened a fresh TPU session, it restored step **117,085** and continued to **133,629**. It wrote a new distributed checkpoint at the end and ran the same fixed validation procedure it used at the intermediate checkpoints. That's a useful lens on pretraining from scratch. A Transformer block fits on a page. Continuing the exact run the next day also takes a tokenizer, stable token ordering, a learning-rate schedule keyed to the global step, optimizer state, and a reliable way to decide which checkpoint is complete.
+
+Xeon-1 is a **493,221,120-parameter** causal decoder built from random initialization in PyTorch. Its production training cell uses PyTorch/XLA and an eight-device TPU mesh. The architecture and settings below come from that cell. The numerical results come from the notebook's saved output for one resumed session. A small NumPy experiment later in the article checks the attention mechanism independently. [Sanitized session measurements](/assets/xeon-1/session-metrics.csv).
+
+## From web text to training batches
+
+Training starts with an OpenWebText-derived corpus and a project-trained **32,000-entry byte-level BPE tokenizer**. Byte-level encoding gives the tokenizer a base representation for arbitrary UTF-8 text. BPE learns merges for frequently adjacent units, making recurring parts of words cheaper to represent. This affects compute directly. A tokenizer that encodes the same document in fewer tokens allows more of it to fit inside a fixed-length window. The notebook's tokenizer preserves text case and avoids a separate normalization pass. [OpenWebText dataset card](https://huggingface.co/datasets/Skylion007/openwebtext), [Sennrich, Haddow, and Birch on subword units](https://aclanthology.org/P16-1162/).
+
+The production data recipe assigns documents to train, validation, and test buckets with a deterministic split targeting 98%, 1%, and 1%. It ends documents with an EOS token and serializes token IDs as little-endian unsigned 16-bit integers. The production manifest expects **81 training shards** and **8,939,404,337 tokens**. At two bytes per ID, that's **16.65 GiB** of raw training tokens. A three-shard local cache and memory mapping let the worker read selected windows as it trains. The manifest and the sequence plan give the run separate checks on which data it is reading and where it should resume.
+
+A window holds 1,025 consecutive IDs. The first 1,024 form the input and the last 1,024 form the targets, shifted by one token. A window containing the IDs [7, 12, 8, 2] would give [7, 12, 8] as inputs and [12, 8, 2] as labels. The causal mask limits a position to its own token and preceding positions in that window. Adjacent windows advance by 1,024 tokens, sharing one ID as the next-token boundary. Windows stay within a shard, and the training plan rounds down to complete optimizer steps after forming valid windows.
+
+For $$N$$ target positions, the training loss is the mean negative log-probability of the actual next token.
+
+$$
+\mathcal{L}=-\frac{1}{N}\sum_{t=1}^{N}\log p_\theta(y_t\mid x_{\leq t}).
+$$
+
+Here $$x_{\leq t}$$ is the visible prefix at position $$t$$, $$y_t$$ is the next token, and $$p_\theta$$ is the distribution over vocabulary IDs predicted by the model. With natural logarithms, $$\exp(\mathcal{L})$$ is perplexity. A loss of about 3.22 nats has perplexity about 25. A uniform prediction over 32,000 tokens would have loss $$\log(32{,}000)\approx 10.37$$ nats. Perplexities across different tokenizers or validation corpora measure different prediction tasks.
+
+## Inside the decoder
+
+[![Xeon-1 decoder architecture showing the tied embedding and logits projection, 24 pre-normalized blocks, 20 query heads, five key-value heads and a SwiGLU feed-forward branch.](/assets/xeon-3/architecture/xeon-1.svg)](/assets/xeon-3/architecture/xeon-1.svg)
+
+*Figure 1. The existing Xeon architecture diagram matches the production Xeon-1 cell. Select the diagram to zoom.*
+
+| Production configuration | Value |
+| --- | ---: |
+| Decoder blocks | 24 |
+| Model width | 1,280 |
+| Attention heads | 20 query, 5 key/value |
+| Channels per head | 64 |
+| SwiGLU intermediate width | 3,840 |
+| Training context | 1,024 tokens |
+| Rotary base | 10,000 |
+| RMSNorm epsilon | 0.00001 |
+
+Each block applies a pre-RMSNorm attention branch and a pre-RMSNorm feed-forward branch, each with a residual connection. RMSNorm scales a width-$$d$$ hidden state $$x$$ using its root mean square. With learned scale $$\gamma$$ and numerical stabilizer $$\varepsilon$$, that gives $$\gamma\odot x/\sqrt{\frac{1}{d}\sum_i x_i^2+\varepsilon}$$. SwiGLU applies SiLU to one projected stream, multiplies it elementwise by a second projected stream, and maps the result back to the residual width. For example, with input $$x$$, gate and up projections $$W_g$$ and $$W_u$$ and down projection $$W_d$$, the branch is $$W_d[\operatorname{SiLU}(W_gx)\odot W_ux]$$. The final normalized state is projected onto the token vocabulary using the same weight matrix as the input embedding. [Transformer](https://arxiv.org/abs/1706.03762), [RMSNorm](https://arxiv.org/abs/1910.07467), [GLU variants](https://arxiv.org/abs/2002.05202).
+
+### Sharing keys and values
+
+At sequence length $$T$$ the queries have shape $$20\times T\times 64$$ per sequence. The key and value tensors each have shape $$5\times T\times 64$$. Each group of four query heads uses the same K/V head while preserving its own query projection. Rotary position embeddings rotate query and key channels by position-dependent angles. The dot product between two rotated vectors then depends on their relative offset in each rotary plane. For head $$h$$, let $$g(h)=\lfloor h/4\rfloor$$, let $$M$$ mask future positions, and use $$Q_h$$ and $$K_{g(h)}$$ for the rotated tensors. The attention output is
+
+$$
+A_h=\operatorname{softmax}\!\left(\frac{Q_hK_{g(h)}^\mathsf{T}}{\sqrt{64}}+M\right)V_{g(h)}.
+$$
+
+The notebook repeats keys and values to match the query heads, performs the dense score matmul, and evaluates the softmax in FP32 before casting back. Grouping reduces the K/V projection width. Dense score work still scales as $$O(T^2d)$$ per sequence per layer, and one explicit score tensor scales as $$O(H_qT^2)$$ elements with $$H_q=20$$. That distinction matters on accelerators. A compact inference KV cache with 24 layers, five heads, head width 64, a 1,024-token prompt, and two bytes per value would occupy **30 MiB per sequence**, compared with **120 MiB** at 20 K/V heads. These are layout estimates for a hypothetical cache; the logged training path is the dense implementation. [RoPE paper](https://arxiv.org/abs/2104.09864), [grouped-query attention paper](https://arxiv.org/abs/2305.13245).
+
+### Accounting for all 493,221,120 weights
+
+Let $$d=1280$$, $$k=5\times 64=320$$, $$m=3840$$, $$L=24$$, and $$V=32{,}000$$. The query and attention output are $$d$$-wide, each key/value projection is $$k$$-wide, and the three feed-forward matrices use the inner width $$m$$. The bias-free projections and tied embedding give a count that can be checked directly.
+
+$$
+P=Vd+L\bigl(2d^2+2dk+3dm+2d\bigr)+d.
+$$
+
+The last $$d$$ is the final normalization weight. The exact total matches the parameter check printed just before the notebook loaded the checkpoint.
+
+![Exact Xeon-1 parameter counts showing 353,894,400 in SwiGLU, 98,304,000 in attention, 40,960,000 in the tied embedding, and 62,720 in RMSNorm.](/assets/xeon-1/parameter-budget.webp)
+
+*Figure 2. SwiGLU holds about 72% of the weights. That count describes parameter storage. A long context can still make attention the major consumer of activation memory or time.*
+
+## Training on a fixed-shape TPU mesh
+
+The production cell used PyTorch 2.8.0 and PyTorch/XLA 2.8.0. It configured an **8 × 1 SPMD mesh**, with the eight-device FSDP axis and a singleton model axis. The model's weights were FP32 and training used BF16 autocast for suitable operations. The cell applied activation checkpointing to decoder blocks, trading recomputation in backward for lower activation storage. This is separate from writing a persistent checkpoint to resume a run. [PyTorch/XLA 2.8 SPMD documentation](https://github.com/pytorch/xla/blob/v2.8.0/docs/source/perf/spmd_basic.md).
+
+Each global microbatch holds eight sequences, one per device. Two microsteps accumulate gradients for **16 sequences**, or **16,384 target tokens**, per optimizer step. The loss is divided by two during each backward pass so the accumulated gradient has the scale of a mean over the effective batch. The schedule uses AdamW, a 2,000-step warmup to **0.0001**, and cosine decay toward **0.00001** across the planned **545,615 optimizer steps**. That plan covers approximately **8.939B target tokens**. Fixed batch and sequence shapes make it easier to reuse the compiled XLA graph. A different physical microbatch can change the compilation and memory footprint even if gradient accumulation restores the same effective batch size.
+
+Checkpoint selection is a second state machine. The production run takes its next sequence from the global step and a deterministic order over shards and windows. A distributed checkpoint carries model and optimizer state alongside training metadata. The notebook verifies the checkpoint and uploads its **COMPLETE** marker last, so a session can ignore a directory whose upload was interrupted. Resuming under a different data order would consume a different suffix of the corpus, while resuming with fresh AdamW state would discard the accumulated moments. Matching the step number alone is insufficient to continue the same training trajectory.
+
+## What an actual resume looked like
+
+![Xeon-1 training session chart with 166 sampled training losses and step times, plus three fixed-validation losses at optimizer steps 120,000, 130,000, and 133,629.](/assets/xeon-1/resumed-session.webp)
+
+*Figure 3. Notebook output from one resumed run. Blue dots are sampled training steps. Red diamonds are means on the fixed validation batches, and the dashed line below marks median logged step time. [Download the plotted measurements](/assets/xeon-1/session-metrics.csv).*
+
+The notebook restored **117,085** and took **16,544** optimizer steps, corresponding to **271,056,896** target tokens in this session. It ended at **133,629**, around **24.5%** of the scheduled steps. Its 166 logged step durations had a median of **0.912 s**, equivalent to approximately **18,000 target tokens/s** when dividing the batch token count by that median. This rate describes the sampled training steps. Session-level throughput also includes restore, data staging, checkpoint I/O, validation, and startup overhead.
+
+| Checkpoint step | Fixed validation loss | Perplexity |
+| --- | ---: | ---: |
+| 120,000 | 3.234292 | 25.39 |
+| 130,000 | 3.220331 | 25.04 |
+| 133,629 | 3.220711 | 25.05 |
+
+The fixed validation procedure used **20 batches** from one held-out shard. Loss improved by about **0.014 nats** over the plotted interval and ticked up slightly at the end. Training-step losses vary with batch contents, and the snapshot gives a narrow view of one held-out split. It establishes that a checkpoint restored and training continued. A final benchmark, a generation quality claim, or a comparison against other models would require separate evaluation data.
+
+## Reproduce the attention calculation on a CPU
+
+This experiment checks two properties with seeded random arrays. Grouped addressing should agree with explicitly repeating keys and values, and editing future tokens should leave earlier outputs unchanged. It uses the production head counts and head width with eight fictional token positions. NumPy 2.5.5 reported a maximum absolute difference of **0.0** for both checks in this run. The snippet operates on projected tensors and tests causal attention independently of training and RoPE.
+
+~~~python
+import math
+import numpy as np
+
+
+def attention(query, key, value):
+    scores = query @ key.swapaxes(-1, -2) / math.sqrt(query.shape[-1])
+    future = np.triu(np.ones(scores.shape[-2:], dtype=bool), k=1)
+    scores = np.where(future, -np.inf, scores)
+    weights = np.exp(scores - scores.max(axis=-1, keepdims=True))
+    return (weights / weights.sum(axis=-1, keepdims=True)) @ value
+
+
+rng = np.random.default_rng(42)
+query = rng.normal(size=(20, 8, 64))
+key = rng.normal(size=(5, 8, 64))
+value = rng.normal(size=(5, 8, 64))
+
+grouped = np.stack([
+    attention(head, key[i // 4], value[i // 4])
+    for i, head in enumerate(query)
+])
+expanded = attention(
+    query, np.repeat(key, 4, axis=0), np.repeat(value, 4, axis=0)
+)
+np.testing.assert_allclose(grouped, expanded, rtol=1e-12, atol=1e-12)
+
+key[:, 4:] += 10
+value[:, 4:] -= 10
+edited = attention(
+    query, np.repeat(key, 4, axis=0), np.repeat(value, 4, axis=0)
+)
+np.testing.assert_allclose(expanded[:, :4], edited[:, :4], rtol=1e-12, atol=1e-12)
+print(np.max(np.abs(grouped - expanded)))
+print(np.max(np.abs(expanded[:, :4] - edited[:, :4])))
+~~~
+
+## Which ablations would answer the next questions?
+
+Shazeer's multi-query work went from a key/value pair per head to a single shared pair to reduce incremental decoding traffic. Ainslie and colleagues studied the middle ground by uptraining existing multi-head checkpoints, reporting grouped variants near multi-head quality with decoding speeds closer to multi-query. Xeon-1 uses five groups from random initialization, so those uptraining results motivate a comparison without predicting its outcome. A fair Xeon ablation would train one-, five-, and twenty-K/V-head versions at equal token budgets and reuse the exact same data order across conditions. Report held-out loss and measured prefill and decode separately, and account for the change in parameter count. A budget-matched comparison could also adjust the MLP width and report the trade-off explicitly. [Multi-query attention study](https://arxiv.org/abs/1911.02150), [grouped-query attention study](https://arxiv.org/abs/2305.13245).
+
+A cheaper systems ablation would compare the explicit attention implementation against a compatible fused or tiled path at 512, 1,024, and 2,048 tokens. First verify outputs and gradients with fixed seeds and a tolerance suited to BF16. Then record compilation separately from warm-step latency, peak memory, and throughput. FlashAttention shows why memory traffic matters in exact attention on GPUs. A TPU comparison needs direct measurements for its own compiler and hardware. [FlashAttention paper](https://arxiv.org/abs/2205.14135).
+
+The cleanest test of the run machinery is smaller still. Train a fixed seed for twenty steps on a tiny corpus, interrupt a second copy after step ten, then restore it and finish. Compare the sequence descriptors and learning-rate trace exactly, and compare weights and optimizer moments at the end within a documented tolerance. That experiment isolates whether the system can recover the same training trajectory before measuring how far it scales.
+
+## References
+
+- Ashish Vaswani and colleagues, *Attention Is All You Need* (2017). [Paper](https://arxiv.org/abs/1706.03762).
+- Jianlin Su and colleagues, *RoFormer* (2021). [Paper](https://arxiv.org/abs/2104.09864).
+- Biao Zhang and Rico Sennrich, *Root Mean Square Layer Normalization* (2019). [Paper](https://arxiv.org/abs/1910.07467).
+- Noam Shazeer, *GLU Variants Improve Transformer* (2020). [Paper](https://arxiv.org/abs/2002.05202).
+- Joshua Ainslie and colleagues, *GQA* (2023). [Paper](https://arxiv.org/abs/2305.13245).
+- PyTorch/XLA 2.8, *Single Program Multiple Device* documentation. [Versioned repository](https://github.com/pytorch/xla/blob/v2.8.0/docs/source/perf/spmd_basic.md).

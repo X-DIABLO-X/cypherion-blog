@@ -429,6 +429,11 @@ body {
   color: var(--paper);
 }
 
+.prose-ink .katex-display {
+  overflow-x: auto;
+  padding: 0.25em 0;
+}
+
 .prose-ink th {
   font-size: 10px;
   letter-spacing: 0.2em;

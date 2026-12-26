@@ -1,0 +1,104 @@
+---
+title: "HLS Engine: From an Upload to a Playable Stream"
+description: "A deep dive into adaptive video, grouped NVENC encoding, generation-based publishing, and what a 119-minute source revealed about time to ready."
+date: "2026-12-26"
+tags: ["Systems", "Video", "Infrastructure"]
+kanji: "配信"
+accent: "blaze"
+cover: "/assets/cover-hls-engine-manga.webp"
+---
+
+A video can finish encoding and still be unplayable. The first request from the player is usually for a small text file, and that file can point to hundreds of objects. A missing initialization fragment can kill startup. A missing segment can stall a viewer several minutes in. Exposing a wide rendition without a working audio group can make the player fail only after a bitrate switch. FFmpeg exit status tells you a process finished. Readiness is a promise about the whole package.
+
+HLS Engine is a self-hosted video-on-demand stack built around that promise. It accepts resumable uploads, sends jobs to Celery workers, produces adaptive video and alternate tracks, and publishes a versioned bundle through MinIO, PostgreSQL, and an Nginx edge. The project recorded an upload-to-playback time of **14m 02.641s** for a **119m 37.832s** source on a laptop GPU. This article examines the publication protocol and the path that consumed most of those 14 minutes. The implementation is based on the project checkout. The performance figures come from the project's dated benchmark report. [Project repository](https://github.com/X-DIABLO-X/HLS-ENGINE), [benchmark report](https://github.com/X-DIABLO-X/HLS-ENGINE/blob/8ff11e68f73bcba8111f4ffb615dc2977e1d9a4c/BENCHMARK.md).
+
+## What the player sees
+
+HTTP Live Streaming publishes a **multivariant playlist** that advertises alternatives, and **media playlists** that describe segments in playback order. A player can start with a modest rendition and switch as it learns the available throughput and buffer state. Alternate audio and subtitles can have their own playlists, so changing the language need not mean switching video encodes. With fragmented MP4, the media playlist also identifies an initialization section through `EXT-X-MAP`. That section supplies information needed to decode the fragments. [RFC 8216, sections 3 and 4](https://www.rfc-editor.org/rfc/rfc8216.txt).
+
+The ladder sets the client's options. The player then decides which option to request. Consider a 6-second segment with an average bitrate of 2 Mb/s. Its payload is about 12 megabits, or 1.5 MB. At 3 Mb/s of effective download throughput, that takes about four seconds before request overhead. If effective throughput falls to 1.2 Mb/s, downloading the same segment takes about ten seconds, draining about four seconds of buffered video during that request. The approximation works with a constant bitrate and ignores latency. Real decisions also depend on variable segment sizes, the current buffer, and the cost of visible switches. [HLS.js adaptive bitrate controller](https://github.com/video-dev/hls.js/blob/master/src/controller/abr-controller.ts).
+
+Research on adaptive streaming puts these decisions in context. Netflix's per-title encoding work uses content analysis to choose bitrate-resolution pairs for a particular title. A quiet animated sequence and a grainy action sequence may need different bitrates for comparable quality. Pensieve, the 2017 work of Hongzi Mao, Ravi Netravali, and Mohammad Alizadeh, studies the client-side choice. It trained a policy against network conditions and evaluated playback quality, stalls, and quality changes using trace-driven and real-world experiments. HLS Engine's benchmark asks a third question. How quickly can a server prepare a consistent ladder and make it available? [Netflix per-title encoding](https://netflixtechblog.com/per-title-encode-optimization-7e99442b62a2), [Pensieve paper](https://web.mit.edu/pensieve/content/pensieve-sigcomm17.pdf).
+
+## From multipart upload to worker graph
+
+![Seven-stage HLS Engine pipeline from resumable multipart ingest through RabbitMQ, transcoding, object verification, master publication, database promotion and edge playback.](/assets/hls-engine/publication-flow.webp)
+
+*Figure 1. A generation becomes addressable after its HLS objects are staged and PostgreSQL commits that generation as ready.*
+
+The browser talks to Go services through a gateway. The upload service records the managed multipart session and MinIO stores the source. The upload completion event starts the asynchronous side of the system. RabbitMQ carries events and work, Celery coordinates tasks, PostgreSQL owns job and video state, and Redis supports progress and cached lookups. This lets a browser resume an upload and lets a worker recover independently of the original HTTP request. Broker acknowledgements and publisher confirms have different scopes, which is why durable application state and job identity still matter when a connection breaks. [RabbitMQ acknowledgements and confirms](https://www.rabbitmq.com/docs/confirms), [HLS Engine project](https://github.com/X-DIABLO-X/HLS-ENGINE).
+
+The probe inspects media geometry, timing, codecs, and streams before routing work. Video outputs use aspect-preserving bounding boxes. Audio work can run alongside video, and eligible subtitle streams become WebVTT tracks. Packaging waits for the required outputs. The production path can use CPU encoding or NVIDIA NVENC. The direct-play option can remux an eligible H.264 stream into a single source-resolution rendition, with a complete encoded ladder as the fallback when eligibility or validation fails. Copying a stream preserves the compressed video, including its existing keyframe placement, so segmentation also inherits constraints from the source. [HLS Engine benchmark and copy eligibility notes](https://github.com/X-DIABLO-X/HLS-ENGINE/blob/8ff11e68f73bcba8111f4ffb615dc2977e1d9a4c/BENCHMARK.md), [FFmpeg HLS muxer](https://ffmpeg.org/ffmpeg-formats.html#hls-2).
+
+On the encode path, putting both renditions in one FFmpeg process makes a shared decode possible. Scaling and encoding still run per rendition. Two separate processes on the same GPU can contend for codecs, memory transfers, and host resources while repeating input work. Temporal chunking adds seeks and process setup and introduces boundaries that have to stitch back together. The key engineering variables are the number of physical encoders, decode and filter placement, and the frequency of the boundaries. A queue count alone tells you little about useful parallelism.
+
+## Publish a generation, then make it visible
+
+The player follows a graph from the master to media playlists and finally to initialization fragments, media segments, and text. The publisher checks the local graph, uploads terminal objects first, uploads media playlists second, and reconciles the remote inventory against the expected object keys. Only then does it put the master playlist. With V objects and E playlist references, a set-based inventory and reference walk has expected O(V + E) bookkeeping cost. At runtime, object listing, requests, and bytes transferred are usually the expensive parts. The worker bounds upload concurrency to avoid replacing a long serial loop with an unbounded burst of requests. [Publisher implementation](https://github.com/X-DIABLO-X/HLS-ENGINE/blob/89cf345a16fad6391af1a75c80a8faaab2407447/services/transcoder/app/minio_client.py).
+
+Writing the master is the storage commit marker. A second operation makes the generation visible to playback. The packager stages under a job-specific prefix, rechecks the active job under a PostgreSQL lock, and commits the published version and the ready state together. Object uploads happen outside the short database transaction. This matters when a worker spends seconds or minutes in storage I/O and a newer generation or deletion can take over while it waits. [HLS Engine project](https://github.com/X-DIABLO-X/HLS-ENGINE).
+
+| Failure or race | What the publisher or reader relies on |
+| --- | --- |
+| A referenced upload fails | The attempted generation withholds or removes its master so it cannot be discovered as complete. |
+| A worker retries after partial staging | The generation has a stable prefix. Reconciliation checks the new inventory and removes leftover objects from that attempt. |
+| The job loses ownership before promotion | The database recheck prevents the stale generation from replacing the visible one. |
+| A database commit acknowledgement is lost | The packager checks the durable result before treating the commit as failed. |
+| A viewer has a signed URL when deletion starts | The edge checks revocation before cache lookup. Physical cleanup can converge afterward. |
+
+Deletion follows a related pattern. PostgreSQL records a deleting state, the edge durably revokes the video before serving any cached hits, and a retryable cleanup removes generated media and metadata. Reader-visible revocation and physical removal occur at different times. Playlists bypass shared cache, while media cache entries include the published generation and byte range. This lets two generations use the same logical filenames without joining their cached media. The published benchmark verified a cached playback URL stopped working after deletion and the supplied source stayed intact. [Lifecycle checks in the benchmark](https://github.com/X-DIABLO-X/HLS-ENGINE/blob/8ff11e68f73bcba8111f4ffb615dc2977e1d9a4c/BENCHMARK.md#cleanup-and-fail-closed-checks).
+
+## What the laptop benchmark measured
+
+The full-source run used a 2.58 GB, 1920 × 804 H.264 source at 24 fps with two audio and three subtitle tracks. The host ran Windows 11 and Docker Desktop with an Intel Core i5-13500HX and an RTX 4050 Laptop GPU with 6 GiB of VRAM. The container used FFmpeg 8.1.2 and grouped two adaptive video outputs, labelled 720p and 480p. The runner exercised upload, publishing, playback, and deletion. [Benchmark profile](https://github.com/X-DIABLO-X/HLS-ENGINE/blob/8ff11e68f73bcba8111f4ffb615dc2977e1d9a4c/BENCHMARK.md#test-profile).
+
+![Wall-time bars showing about 44 seconds of upload, 30 seconds of setup, two overlapping audio tasks, 740 seconds of video encoding, 21 seconds of publishing and 843 seconds to ready.](/assets/hls-engine/full-run-timings.webp)
+
+*Figure 2. The full-source run reached readiness after 842.641 seconds. Audio and video workers overlapped, so these durations should be read individually.*
+
+The group video encode took **740.063 seconds**, or **87.8%** of time to ready. The two concurrent audio tasks took **262.792** and **372.419 seconds**. The validated publish took **21.453 seconds**. Seven playlists, byte-range playback, and deletion verification passed. The run recorded zero retries, worker restarts, and CPU-video fallbacks. Encode speed was approximately 7,177.832 ÷ 740.063 = 9.70 source seconds per wall-clock second. The upload-to-ready rate was approximately 7,177.832 ÷ 842.641 = 8.52. These rates answer different questions. [Machine-readable project results](https://github.com/X-DIABLO-X/HLS-ENGINE/blob/8ff11e68f73bcba8111f4ffb615dc2977e1d9a4c/benchmark-results/2026-08-03-summary.json).
+
+The encoder matrix tested two deterministic 120-second clips on the same host with FFmpeg 8.1.1, six-second segments, and at most two NVENC sessions. Grouped quality and separate quality used the same quality profile, so they provide a closer test of process grouping. The turbo row also changes preset, multipass, and lookahead settings.
+
+![Two-clip encoder comparison showing grouped turbo at 9.89 seconds, balanced at 12.18, quality at 18.39, separate renditions at 18.71, and temporal chunks at 22.74.](/assets/hls-engine/encoder-comparison.webp)
+
+*Figure 3. Sample encode wall time for two 120-second clips. Upload, other tracks, and publication are outside this measurement.*
+
+| Two-rendition NVENC strategy | Encode time | Mean VMAF, 720p / 480p |
+| --- | ---: | ---: |
+| Grouped quality | 18.386 s | 93.736 / 94.159 |
+| Grouped balanced | 12.180 s | 93.584 / 94.108 |
+| Grouped turbo | 9.894 s | 93.567 / 94.097 |
+| Separate processes, quality | 18.709 s | 93.736 / 94.159 |
+| Parallel temporal chunks, quality | 22.740 s | 93.774 / 94.188 |
+
+The sample's turbo profile cut encode time by **46.2%** versus grouped quality, with a decrease of about **0.17 VMAF** at 720p and **0.06** at 480p. Those differences are averages from one source and two sampled ranges, each scored against a resolution-matched reference. They give no estimate of the worst scenes or viewing preference on a different title. The linear turbo projection for the full source was **295.906 seconds** of encode time, while the full-source encode took **740.063 seconds** in a different execution environment. Sustained behavior and sample representativeness deserve their own measurements. [Benchmark methodology and results](https://github.com/X-DIABLO-X/HLS-ENGINE/blob/8ff11e68f73bcba8111f4ffb615dc2977e1d9a4c/BENCHMARK.md#isolated-acceleration-matrix), [Netflix VMAF implementation](https://github.com/Netflix/vmaf).
+
+## Reproduce a two-rendition HLS package
+
+This local experiment isolates segment alignment and packaging with a generated 12-second source. Run it in an empty scratch directory with FFmpeg and `libx264` available. At 24 fps, a 48-frame GOP gives a two-second keyframe cadence. The split filter feeds a 640 × 360 rendition and a 320 × 180 rendition from the same generated frames.
+
+~~~bash
+ffmpeg -f lavfi -i 'testsrc2=size=640x360:rate=24' -t 12 \
+  -filter_complex '[0:v]split=2[hi][base];[base]scale=320:180[lo]' \
+  -map '[hi]' -map '[lo]' -c:v libx264 -preset fast -pix_fmt yuv420p \
+  -b:v:0 800k -b:v:1 350k -g 48 -sc_threshold 0 -flags +cgop \
+  -f hls -hls_time 2 -hls_playlist_type vod -hls_segment_type fmp4 \
+  -hls_flags independent_segments -master_pl_name master.m3u8 \
+  -var_stream_map 'v:0 v:1' 'stream_%v.m3u8'
+~~~
+
+On FFmpeg 9.0.2, this produced a master with two variant entries, two initialization files and **six 2.000-second media segments per rendition**. FFprobe confirmed the advertised dimensions. Inspect each media playlist for `EXT-X-MAP`, the six segment URIs, and `EXT-X-ENDLIST`. Inspect both sets of `EXTINF` durations to see the shared boundaries. The setup uses synthetic media and exercises the local muxer. To reproduce the project's measured workflow on a running stack, use the repository's runner and a source you control. [FFmpeg HLS options](https://ffmpeg.org/ffmpeg-formats.html#hls-2), [project reproduction commands](https://github.com/X-DIABLO-X/HLS-ENGINE/blob/8ff11e68f73bcba8111f4ffb615dc2977e1d9a4c/BENCHMARK.md#reproduce).
+
+## Where to measure next
+
+A useful next experiment would compare grouped quality and turbo across animation, grain, high motion, and low light. Keep resolution, segment duration, source clips, metric version, and power mode fixed. Randomize the run order, repeat each condition, and report both the median wall time and the lowest per-scene quality scores. A preset wins only if it saves time and preserves the quality floor you actually care about.
+
+The most revealing follow-up on the serving side would measure the interval between successful encode and a verified player startup under concurrent jobs. Collect object PUT latency, time-to-ready, first-frame latency, and retry counts together while varying packaging concurrency. If publication starts dominating at higher load, the single-job benchmark's conclusion about encoding can flip. At scale, the number that matters is how quickly the system can keep its readiness promise.
+
+## References
+
+- Roger Pantos and William May, *HTTP Live Streaming* (2017). [RFC 8216](https://www.rfc-editor.org/rfc/rfc8216.txt).
+- Hongzi Mao, Ravi Netravali, and Mohammad Alizadeh, *Neural Adaptive Video Streaming with Pensieve* (SIGCOMM 2017). [Paper and artifacts](https://web.mit.edu/pensieve/).
+- Netflix Technology Blog, *Per-Title Encode Optimization* (2015). [Engineering report](https://netflixtechblog.com/per-title-encode-optimization-7e99442b62a2).
+- HLS Engine, *Performance and reliability benchmark* (3 August 2026). [Report and reproduction commands](https://github.com/X-DIABLO-X/HLS-ENGINE/blob/8ff11e68f73bcba8111f4ffb615dc2977e1d9a4c/BENCHMARK.md).
