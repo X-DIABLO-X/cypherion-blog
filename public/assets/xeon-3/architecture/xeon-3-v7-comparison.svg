@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1560 615" width="3120" height="1230" role="img"><title>Xeon-3 paired differences against v6 by training budget and task</title><rect width="100%" height="100%" fill="white"/><g font-family="Arial, Helvetica, sans-serif">
+<text x="36" y="53" text-anchor="start" fill="#152536" font-size="36" font-weight="700">Xeon-3    /    Prose prediction relative to v6</text>
+<text x="36" y="92" text-anchor="start" fill="#455b6f" font-size="22" font-weight="400">Difference in mean bits per byte across four held-out novels. Lower is better.</text>
+<circle cx="1230" cy="47" r="7.5" fill="#00645d"/>
+<text x="1248" y="54" text-anchor="start" fill="#152536" font-size="19" font-weight="600">Seed 3407</text>
+<rect x="1386" y="40" width="14" height="14" fill="#ba490c"/>
+<text x="1411" y="54" text-anchor="start" fill="#152536" font-size="19" font-weight="600">Seed 3408</text>
+<path d="M35 118L1525 118" fill="none" stroke="#152536" stroke-width="2"/>
+<text x="36" y="164" text-anchor="start" fill="#152536" font-size="27" font-weight="700">Short screen</text>
+<text x="36" y="196" text-anchor="start" fill="#455b6f" font-size="19" font-weight="400">196,608 training inputs</text>
+<path d="M150 238L150 461" fill="none" stroke="#cbd4dc" stroke-width="1"/>
+<text x="150" y="492" text-anchor="middle" fill="#455b6f" font-size="16" font-weight="400">-0.050</text>
+<path d="M233 238L233 461" fill="none" stroke="#cbd4dc" stroke-width="1"/>
+<text x="233" y="492" text-anchor="middle" fill="#455b6f" font-size="16" font-weight="400">-0.025</text>
+<path d="M316 238L316 461" fill="none" stroke="#152536" stroke-width="2.3"/>
+<text x="316" y="492" text-anchor="middle" fill="#455b6f" font-size="16" font-weight="700">v6</text>
+<path d="M399 238L399 461" fill="none" stroke="#cbd4dc" stroke-width="1"/>
+<text x="399" y="492" text-anchor="middle" fill="#455b6f" font-size="16" font-weight="400">+0.025</text>
+<path d="M482 238L482 461" fill="none" stroke="#cbd4dc" stroke-width="1"/>
+<text x="482" y="492" text-anchor="middle" fill="#455b6f" font-size="16" font-weight="400">+0.050</text>
+<text x="36" y="283" text-anchor="start" fill="#152536" font-size="21" font-weight="600">DAMI</text>
+<path d="M316 268L305.5244046929982 268" fill="none" stroke="#00645d" stroke-width="2"/>
+<circle cx="305.5244046929982" cy="268" r="7.5" fill="#00645d"/>
+<path d="M316 286L277.7844939871045 286" fill="none" stroke="#ba490c" stroke-width="2"/>
+<rect x="270.7844939871045" y="279" width="14" height="14" fill="#ba490c"/>
+<text x="36" y="356" text-anchor="start" fill="#152536" font-size="21" font-weight="600">ARLoop</text>
+<path d="M316 341L180.5711736512963 341" fill="none" stroke="#00645d" stroke-width="2"/>
+<circle cx="180.5711736512963" cy="341" r="7.5" fill="#00645d"/>
+<path d="M316 359L178.93840408048675 359" fill="none" stroke="#ba490c" stroke-width="2"/>
+<rect x="171.93840408048675" y="352" width="14" height="14" fill="#ba490c"/>
+<text x="36" y="429" text-anchor="start" fill="#152536" font-size="21" font-weight="600">Both</text>
+<path d="M316 414L201.1300051954506 414" fill="none" stroke="#00645d" stroke-width="2"/>
+<circle cx="201.1300051954506" cy="414" r="7.5" fill="#00645d"/>
+<path d="M316 432L199.58803894181875 432" fill="none" stroke="#ba490c" stroke-width="2"/>
+<rect x="192.58803894181875" y="425" width="14" height="14" fill="#ba490c"/>
+<text x="540" y="164" text-anchor="start" fill="#152536" font-size="27" font-weight="700">Main validation</text>
+<text x="540" y="196" text-anchor="start" fill="#455b6f" font-size="19" font-weight="400">3,145,728 training inputs</text>
+<path d="M654 238L654 461" fill="none" stroke="#cbd4dc" stroke-width="1"/>
+<text x="654" y="492" text-anchor="middle" fill="#455b6f" font-size="16" font-weight="400">-0.020</text>
+<path d="M737 238L737 461" fill="none" stroke="#cbd4dc" stroke-width="1"/>
+<text x="737" y="492" text-anchor="middle" fill="#455b6f" font-size="16" font-weight="400">-0.010</text>
+<path d="M820 238L820 461" fill="none" stroke="#152536" stroke-width="2.3"/>
+<text x="820" y="492" text-anchor="middle" fill="#455b6f" font-size="16" font-weight="700">v6</text>
+<path d="M903 238L903 461" fill="none" stroke="#cbd4dc" stroke-width="1"/>
+<text x="903" y="492" text-anchor="middle" fill="#455b6f" font-size="16" font-weight="400">+0.010</text>
+<path d="M986 238L986 461" fill="none" stroke="#cbd4dc" stroke-width="1"/>
+<text x="986" y="492" text-anchor="middle" fill="#455b6f" font-size="16" font-weight="400">+0.020</text>
+<text x="540" y="283" text-anchor="start" fill="#152536" font-size="21" font-weight="600">DAMI</text>
+<path d="M820 268L878.03252349944 268" fill="none" stroke="#00645d" stroke-width="2"/>
+<circle cx="878.03252349944" cy="268" r="7.5" fill="#00645d"/>
+<path d="M820 286L872.4921923244746 286" fill="none" stroke="#ba490c" stroke-width="2"/>
+<rect x="865.4921923244746" y="279" width="14" height="14" fill="#ba490c"/>
+<text x="540" y="356" text-anchor="start" fill="#152536" font-size="21" font-weight="600">ARLoop</text>
+<path d="M820 341L873.9118931786945 341" fill="none" stroke="#00645d" stroke-width="2"/>
+<circle cx="873.9118931786945" cy="341" r="7.5" fill="#00645d"/>
+<path d="M820 359L820.3808958867213 359" fill="none" stroke="#ba490c" stroke-width="2"/>
+<rect x="813.3808958867213" y="352" width="14" height="14" fill="#ba490c"/>
+<text x="540" y="429" text-anchor="start" fill="#152536" font-size="21" font-weight="600">Both</text>
+<path d="M820 414L939.0332857268913 414" fill="none" stroke="#00645d" stroke-width="2"/>
+<circle cx="939.0332857268913" cy="414" r="7.5" fill="#00645d"/>
+<path d="M820 432L913.4965880794588 432" fill="none" stroke="#ba490c" stroke-width="2"/>
+<rect x="906.4965880794588" y="425" width="14" height="14" fill="#ba490c"/>
+<text x="1044" y="164" text-anchor="start" fill="#152536" font-size="27" font-weight="700">128K history</text>
+<text x="1044" y="196" text-anchor="start" fill="#455b6f" font-size="19" font-weight="400">v6 failed on seed 3408  ·  showing 3407</text>
+<path d="M1158 238L1158 461" fill="none" stroke="#cbd4dc" stroke-width="1"/>
+<text x="1158" y="492" text-anchor="middle" fill="#455b6f" font-size="16" font-weight="400">-0.020</text>
+<path d="M1241 238L1241 461" fill="none" stroke="#cbd4dc" stroke-width="1"/>
+<text x="1241" y="492" text-anchor="middle" fill="#455b6f" font-size="16" font-weight="400">-0.010</text>
+<path d="M1324 238L1324 461" fill="none" stroke="#152536" stroke-width="2.3"/>
+<text x="1324" y="492" text-anchor="middle" fill="#455b6f" font-size="16" font-weight="700">v6</text>
+<path d="M1407 238L1407 461" fill="none" stroke="#cbd4dc" stroke-width="1"/>
+<text x="1407" y="492" text-anchor="middle" fill="#455b6f" font-size="16" font-weight="400">+0.010</text>
+<path d="M1490 238L1490 461" fill="none" stroke="#cbd4dc" stroke-width="1"/>
+<text x="1490" y="492" text-anchor="middle" fill="#455b6f" font-size="16" font-weight="400">+0.020</text>
+<text x="1044" y="283" text-anchor="start" fill="#152536" font-size="21" font-weight="600">DAMI</text>
+<path d="M1324 277L1412.8947640634176 277" fill="none" stroke="#00645d" stroke-width="2"/>
+<circle cx="1412.8947640634176" cy="277" r="7.5" fill="#00645d"/>
+<text x="1044" y="356" text-anchor="start" fill="#152536" font-size="21" font-weight="600">ARLoop</text>
+<path d="M1324 350L1373.7459755736122 350" fill="none" stroke="#00645d" stroke-width="2"/>
+<circle cx="1373.7459755736122" cy="350" r="7.5" fill="#00645d"/>
+<text x="1044" y="429" text-anchor="start" fill="#152536" font-size="21" font-weight="600">Both</text>
+<path d="M1324 423L1425.547004871034 423" fill="none" stroke="#00645d" stroke-width="2"/>
+<circle cx="1425.547004871034" cy="423" r="7.5" fill="#00645d"/>
+<path d="M35 523L1525 523" fill="none" stroke="#152536" stroke-width="2"/>
+<text x="36" y="562" text-anchor="start" fill="#455b6f" font-size="20" font-weight="400">Each point compares one model with v6 under the same seed and training schedule. Horizontal scales vary by panel.</text>
+<text x="36" y="594" text-anchor="start" fill="#455b6f" font-size="20" font-weight="400">Both validation panels score 65,536 targets. The last panel scores the same 2,048 suffix targets for every model.</text>
+</g></svg>

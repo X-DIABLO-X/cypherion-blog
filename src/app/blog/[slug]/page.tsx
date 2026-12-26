@@ -3,6 +3,8 @@ import type { Metadata } from "next";
 import ArticleHeader from "@/components/ArticleHeader";
 import TableOfContents from "@/components/TableOfContents";
 import CodeEnhancer from "@/components/CodeEnhancer";
+import ArchitectureArchive from "@/components/ArchitectureArchive";
+import DiagramViewer from "@/components/DiagramViewer";
 import ShareRow from "@/components/ShareRow";
 import PostNav from "@/components/PostNav";
 import RelatedGrid from "@/components/RelatedGrid";
@@ -22,6 +24,7 @@ export async function generateMetadata({
   const post = await getPostBySlug(slug);
   if (!post) return {};
   const url = `${site.url}/blog/${post.slug}/`;
+  const hasArchitecture = post.slug === "xeon-3-hybrid-language-model-from-scratch";
   return {
     title: post.title,
     description: post.description,
@@ -33,11 +36,13 @@ export async function generateMetadata({
       url,
       publishedTime: post.date,
       tags: post.tags,
+      ...(hasArchitecture ? { images: [post.cover] } : {}),
     },
     twitter: {
       card: "summary_large_image",
       title: post.title,
       description: post.description,
+      ...(hasArchitecture ? { images: [post.cover] } : {}),
     },
   };
 }
@@ -63,6 +68,7 @@ export default async function BlogPost({
     .slice(0, 3);
 
   const url = `${site.url}/blog/${post.slug}/`;
+  const hasArchitecture = post.slug === "xeon-3-hybrid-language-model-from-scratch";
 
   return (
     <article>
@@ -72,6 +78,10 @@ export default async function BlogPost({
         <div id="article-content" className="min-w-0">
           <div className="prose-ink" dangerouslySetInnerHTML={{ __html: post.html }} />
           <CodeEnhancer scopeId="article-content" />
+          {hasArchitecture && <>
+            <ArchitectureArchive />
+            <DiagramViewer scopeId="article-content" />
+          </>}
 
           <div className="mt-12">
             <ShareRow url={url} title={post.title} />

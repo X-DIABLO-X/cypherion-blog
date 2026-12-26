@@ -496,6 +496,89 @@ body {
 
 .prose-ink pre code .line { display: block; }
 
+/* Vector architecture figures and their native-dialog viewer. */
+.prose-ink a[href^="/assets/xeon-3/architecture/"]:has(> img) {
+  display: block;
+  cursor: zoom-in;
+}
+.prose-ink a[href^="/assets/xeon-3/architecture/"] > img {
+  width: 100%;
+  height: auto;
+}
+
+.diagram-archive {
+  margin-top: 3rem;
+  scroll-margin-top: 7rem;
+}
+.diagram-archive h2 {
+  font: 400 clamp(1.8rem, 4vw, 2.6rem) / 1.1 var(--font-display), sans-serif;
+  text-transform: uppercase;
+}
+.diagram-archive p {
+  margin-top: .65rem;
+  font-size: .875rem;
+}
+.diagram-archive ul {
+  margin-top: 1rem;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .8rem;
+}
+.diagram-archive a {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: .5rem;
+  padding: .7rem;
+  border: 1px solid var(--ink);
+  background: var(--paper);
+  cursor: zoom-in;
+}
+.diagram-archive a:hover, .diagram-archive a:focus-visible { border-color: var(--blade); }
+.diagram-archive img { width: 100%; aspect-ratio: 16 / 9; object-fit: contain; background: white; }
+.diagram-archive strong { font-size: .92rem; }
+.diagram-archive span { font-size: .72rem; opacity: .77; }
+
+body:has(.diagram-dialog[open]) { overflow: hidden; }
+.diagram-dialog {
+  margin: auto;
+  width: min(1500px, calc(100vw - 20px));
+  height: min(1200px, calc(100dvh - 20px));
+  max-width: none;
+  max-height: none;
+  border: 2px solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 5px 5px 0 var(--blade);
+}
+.diagram-dialog[open] { display: flex; flex-direction: column; }
+.diagram-dialog::backdrop { background: rgba(8, 9, 17, .83); }
+.diagram-controls {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .55rem 1rem;
+  padding: .65rem .85rem;
+  border-bottom: 2px solid var(--ink);
+  background: var(--paper);
+}
+.diagram-controls h2 { font: 400 1.25rem / 1.1 var(--font-display), sans-serif; text-transform: uppercase; }
+.diagram-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; font-size: .75rem; }
+.diagram-actions button, .diagram-actions a { min-width: 32px; min-height: 32px; display: grid;
+  place-items: center; padding: .25rem .55rem; border: 1px solid var(--ink); }
+.diagram-actions button:disabled { opacity: .45; }
+.diagram-actions button:not(:disabled):hover, .diagram-actions a:hover { background: var(--ink); color: var(--paper); }
+.diagram-actions span { min-width: 4ch; text-align: center; }
+.diagram-dialog :focus-visible { outline: 2px solid var(--blade); outline-offset: 1px; }
+.diagram-viewport { overflow: auto; flex: 1; min-height: 0; overscroll-behavior: contain; background: #c9c8c9; }
+.diagram-viewport.is-grabbing { cursor: grabbing; }
+.diagram-canvas { display: grid; place-items: center; width: max-content; min-width: 100%; min-height: 100%; }
+.diagram-canvas > img { display: block; max-width: none; flex: none; user-select: none; }
+@media (min-width: 640px) {
+  .diagram-archive ul { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
 /* The wrapper a client component puts around each block so the language tab
    and copy button have somewhere to hang. */
 .code-shell { position: relative; }

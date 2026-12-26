@@ -1,0 +1,248 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2130 1560" width="4260" height="3120" role="img" aria-labelledby="title desc">
+<title id="title">Xeon-3 · revision 5 hybrid decoder</title>
+<desc id="desc">Read the decoder and schedule from bottom to top. Each pair reads left to right. Shared blocks 9 through 20 run twice with independent state and residual scales. Odd blocks use Gated DeltaNet-2. Even blocks use gated grouped-query attention.</desc>
+<defs><marker id="a" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="5" markerHeight="5" orient="auto"><path fill="#152536" d="M0 0L12 6L0 12Z"/></marker>
+<linearGradient id="warm" x2="0" y2="1"><stop stop-color="#ffdeb5"/><stop offset="1" stop-color="#ffbc75"/></linearGradient></defs>
+<rect width="100%" height="100%" fill="white"/><g font-family="Arial, Helvetica, sans-serif" fill="#152536">
+<text x="48" y="76" font-size="68" font-weight="700" fill="#ba490c" text-anchor="start">Xeon-3</text>
+<text x="307" y="74" font-size="48" font-weight="700" fill="#152536" text-anchor="start">Hybrid decoder</text>
+<text x="49" y="122" font-size="25" font-weight="600" fill="#425367" text-anchor="start">1,190,074,536 parameters   /   50B training tokens   /   32,768-token target</text>
+<text x="2082" y="64" font-size="24" font-weight="700" fill="#ba490c" text-anchor="end">REVISION  05</text>
+<text x="2082" y="115" font-size="27" font-weight="700" fill="#152536" text-anchor="end">28 distinct blocks    ·    40 applications    ·    80 residual updates</text>
+<path d="M48 154H2082" fill="none" stroke="#152536" stroke-width="3" stroke-dasharray="none" />
+<text x="290" y="212" font-size="34" font-weight="700" fill="#152536" text-anchor="middle">Decoder path</text>
+<text x="929" y="212" font-size="34" font-weight="700" fill="#152536" text-anchor="middle">Execution order</text>
+<text x="1704" y="212" font-size="34" font-weight="700" fill="#152536" text-anchor="middle">Inside the two mixers</text>
+<rect x="45" y="267" width="495" height="1122" rx="46" fill="#f2f4f6" stroke="#152536" stroke-width="2.7" stroke-dasharray="none"/>
+<rect x="107.5" y="297" width="367" height="55" rx="12" fill="white" stroke="#152536" stroke-width="2.5" stroke-dasharray="none"/>
+<text x="291" y="331.936" font-size="22" font-weight="600" fill="#152536" text-anchor="middle">Tied output  ·  65,536</text>
+<path d="M291 297V236" fill="none" stroke="#152536" stroke-width="3" stroke-dasharray="none" marker-end="url(#a)"/>
+<rect x="140" y="391" width="302" height="52" rx="12" fill="white" stroke="#152536" stroke-width="2.5" stroke-dasharray="none"/>
+<text x="291" y="424.436" font-size="22" font-weight="600" fill="#152536" text-anchor="middle">Final RMSNorm</text>
+<path d="M291 391V353" fill="none" stroke="#152536" stroke-width="3" stroke-dasharray="none" marker-end="url(#a)"/>
+<rect x="74" y="486" width="437" height="748" rx="38" fill="url(#warm)" stroke="#152536" stroke-width="2.7" stroke-dasharray="none"/>
+<path d="M291 546V445" fill="none" stroke="#152536" stroke-width="3" stroke-dasharray="none" marker-end="url(#a)"/>
+<circle cx="291" cy="568" r="21" fill="white" stroke="#152536" stroke-width="3"/>
+<path d="M280 568h22M291 557v22" fill="none" stroke="#152536" stroke-width="3" stroke-dasharray="none" />
+<text x="98" y="532" font-size="32" font-weight="700" fill="#ba490c" text-anchor="start">40×</text>
+<rect x="160.5" y="633" width="261" height="52" rx="12" fill="white" stroke="#152536" stroke-width="2.5" stroke-dasharray="none"/>
+<text x="291" y="666.436" font-size="22" font-weight="600" fill="#152536" text-anchor="middle">Scale FFN update</text>
+<path d="M291 633V591" fill="none" stroke="#152536" stroke-width="3" stroke-dasharray="none" marker-end="url(#a)"/>
+<rect x="160.5" y="717" width="261" height="59" rx="12" fill="#ffe39a" stroke="#152536" stroke-width="2.5" stroke-dasharray="none"/>
+<text x="291" y="753.936" font-size="22" font-weight="600" fill="#152536" text-anchor="middle">SwiGLU  ·  4,096</text>
+<path d="M291 717V686" fill="none" stroke="#152536" stroke-width="3" stroke-dasharray="none" marker-end="url(#a)"/>
+<rect x="160.5" y="812" width="261" height="51" rx="12" fill="white" stroke="#152536" stroke-width="2.5" stroke-dasharray="none"/>
+<text x="291" y="844.936" font-size="22" font-weight="600" fill="#152536" text-anchor="middle">Pre-RMSNorm</text>
+<path d="M291 812V777" fill="none" stroke="#152536" stroke-width="3" stroke-dasharray="none" marker-end="url(#a)"/>
+<circle cx="291" cy="917" r="21" fill="white" stroke="#152536" stroke-width="3"/>
+<path d="M280 917h22M291 906v22" fill="none" stroke="#152536" stroke-width="3" stroke-dasharray="none" />
+<path d="M291 894V864" fill="none" stroke="#152536" stroke-width="3" stroke-dasharray="none" marker-end="url(#a)"/>
+<path d="M291 887H470V568H315" fill="none" stroke="#152536" stroke-width="3" stroke-dasharray="none" marker-end="url(#a)"/>
+<rect x="160.5" y="981" width="261" height="52" rx="12" fill="white" stroke="#152536" stroke-width="2.5" stroke-dasharray="none"/>
+<text x="291" y="1014.436" font-size="22" font-weight="600" fill="#152536" text-anchor="middle">Scale mixer update</text>
+<path d="M291 981V940" fill="none" stroke="#152536" stroke-width="3" stroke-dasharray="none" marker-end="url(#a)"/>
+<rect x="137" y="1064" width="129" height="57" rx="9" fill="#b6ebd9" stroke="#152536" stroke-width="2.7" stroke-dasharray="none"/>
+<rect x="316" y="1064" width="129" height="57" rx="9" fill="#ffc6b8" stroke="#152536" stroke-width="2.7" stroke-dasharray="none"/>
+<text x="291" y="1100" font-size="20" font-weight="600" fill="#152536" text-anchor="middle">or</text>
+<text x="201" y="1100" font-size="24" font-weight="700" fill="#00645d" text-anchor="middle">GDN-2</text>
+<text x="380" y="1100" font-size="24" font-weight="700" fill="#a83226" text-anchor="middle">GQA</text>
+<path d="M291 1072V1034" fill="none" stroke="#152536" stroke-width="3" stroke-dasharray="none" marker-end="url(#a)"/>
+<rect x="160.5" y="1157" width="261" height="50" rx="12" fill="white" stroke="#152536" stroke-width="2.5" stroke-dasharray="none"/>
+<text x="291" y="1189.436" font-size="22" font-weight="600" fill="#152536" text-anchor="middle">Pre-RMSNorm</text>
+<path d="M291 1157V1112" fill="none" stroke="#152536" stroke-width="3" stroke-dasharray="none" marker-end="url(#a)"/>
+<path d="M291 1223H470V917H315" fill="none" stroke="#152536" stroke-width="3" stroke-dasharray="none" marker-end="url(#a)"/>
+<path d="M291 1293V1209" fill="none" stroke="#152536" stroke-width="3" stroke-dasharray="none" marker-end="url(#a)"/>
+<rect x="98.5" y="1294" width="385" height="57" rx="12" fill="white" stroke="#152536" stroke-width="2.5" stroke-dasharray="none"/>
+<text x="291" y="1329.936" font-size="22" font-weight="600" fill="#152536" text-anchor="middle">Token embedding  ·  1,792</text>
+<text x="291" y="1444" font-size="25" font-weight="700" fill="#152536" text-anchor="middle">Token IDs</text>
+<path d="M291 1414V1352" fill="none" stroke="#152536" stroke-width="3" stroke-dasharray="none" marker-end="url(#a)"/>
+<text x="291" y="1496" font-size="22" font-weight="600" fill="#425367" text-anchor="middle">Read from bottom to top</text>
+<path d="M510 1065L591 1065" fill="none" stroke="#425367" stroke-width="3.5" stroke-dasharray="5 7" />
+<rect x="592" y="246" width="673" height="1183" rx="33" fill="white" stroke="#152536" stroke-width="2.7" stroke-dasharray="8 8"/>
+<text x="928" y="289" font-size="22" font-weight="600" fill="#425367" text-anchor="middle">Each row runs left to right, then moves up</text>
+<text x="692" y="337" font-size="22" font-weight="700" fill="#152536" text-anchor="middle">Visits</text>
+<text x="868" y="337" font-size="22" font-weight="700" fill="#152536" text-anchor="middle">Odd block</text>
+<text x="1075" y="337" font-size="22" font-weight="700" fill="#152536" text-anchor="middle">Even block</text>
+<path d="M622 1353V365" fill="none" stroke="#152536" stroke-width="3" stroke-dasharray="none" marker-end="url(#a)"/>
+<text x="941" y="1377" font-size="21" font-weight="700" fill="#425367" text-anchor="middle">Input  ·  independent weights</text>
+<text x="705" y="1335" font-size="21" font-weight="600" fill="#152536" text-anchor="middle">1–2</text>
+<rect x="775" y="1309" width="186" height="35" rx="5" fill="#b6ebd9" stroke="none" stroke-width="0" stroke-dasharray="none"/>
+<text x="868" y="1334" font-size="21" font-weight="700" fill="#00645d" text-anchor="middle">1   GDN-2</text>
+<path d="M969 1326h22" fill="none" stroke="#152536" stroke-width="2" stroke-dasharray="none" marker-end="url(#a)"/>
+<rect x="1000" y="1309" width="161" height="35" rx="5" fill="#ffc6b8" stroke="none" stroke-width="0" stroke-dasharray="none"/>
+<text x="1081" y="1334" font-size="21" font-weight="700" fill="#a83226" text-anchor="middle">2   GQA</text>
+<text x="705" y="1292" font-size="21" font-weight="600" fill="#152536" text-anchor="middle">3–4</text>
+<rect x="775" y="1266" width="186" height="35" rx="5" fill="#b6ebd9" stroke="none" stroke-width="0" stroke-dasharray="none"/>
+<text x="868" y="1291" font-size="21" font-weight="700" fill="#00645d" text-anchor="middle">3   GDN-2</text>
+<path d="M969 1283h22" fill="none" stroke="#152536" stroke-width="2" stroke-dasharray="none" marker-end="url(#a)"/>
+<rect x="1000" y="1266" width="161" height="35" rx="5" fill="#ffc6b8" stroke="none" stroke-width="0" stroke-dasharray="none"/>
+<text x="1081" y="1291" font-size="21" font-weight="700" fill="#a83226" text-anchor="middle">4   GQA</text>
+<text x="705" y="1249" font-size="21" font-weight="600" fill="#152536" text-anchor="middle">5–6</text>
+<rect x="775" y="1223" width="186" height="35" rx="5" fill="#b6ebd9" stroke="none" stroke-width="0" stroke-dasharray="none"/>
+<text x="868" y="1248" font-size="21" font-weight="700" fill="#00645d" text-anchor="middle">5   GDN-2</text>
+<path d="M969 1240h22" fill="none" stroke="#152536" stroke-width="2" stroke-dasharray="none" marker-end="url(#a)"/>
+<rect x="1000" y="1223" width="161" height="35" rx="5" fill="#ffc6b8" stroke="none" stroke-width="0" stroke-dasharray="none"/>
+<text x="1081" y="1248" font-size="21" font-weight="700" fill="#a83226" text-anchor="middle">6   GQA</text>
+<text x="705" y="1206" font-size="21" font-weight="600" fill="#152536" text-anchor="middle">7–8</text>
+<rect x="775" y="1180" width="186" height="35" rx="5" fill="#b6ebd9" stroke="none" stroke-width="0" stroke-dasharray="none"/>
+<text x="868" y="1205" font-size="21" font-weight="700" fill="#00645d" text-anchor="middle">7   GDN-2</text>
+<path d="M969 1197h22" fill="none" stroke="#152536" stroke-width="2" stroke-dasharray="none" marker-end="url(#a)"/>
+<rect x="1000" y="1180" width="161" height="35" rx="5" fill="#ffc6b8" stroke="none" stroke-width="0" stroke-dasharray="none"/>
+<text x="1081" y="1205" font-size="21" font-weight="700" fill="#a83226" text-anchor="middle">8   GQA</text>
+<rect x="649" y="874" width="582" height="297" rx="12" fill="#fff4e7" stroke="none" stroke-width="0" stroke-dasharray="none"/>
+<text x="941" y="1159" font-size="21" font-weight="700" fill="#ba490c" text-anchor="middle">Middle  ·  first pass</text>
+<text x="705" y="1117" font-size="21" font-weight="600" fill="#152536" text-anchor="middle">9–10</text>
+<rect x="775" y="1091" width="186" height="35" rx="5" fill="#b6ebd9" stroke="none" stroke-width="0" stroke-dasharray="none"/>
+<text x="868" y="1116" font-size="21" font-weight="700" fill="#00645d" text-anchor="middle">9   GDN-2</text>
+<path d="M969 1108h22" fill="none" stroke="#152536" stroke-width="2" stroke-dasharray="none" marker-end="url(#a)"/>
+<rect x="1000" y="1091" width="161" height="35" rx="5" fill="#ffc6b8" stroke="none" stroke-width="0" stroke-dasharray="none"/>
+<text x="1081" y="1116" font-size="21" font-weight="700" fill="#a83226" text-anchor="middle">10   GQA</text>
+<text x="705" y="1074" font-size="21" font-weight="600" fill="#152536" text-anchor="middle">11–12</text>
+<rect x="775" y="1048" width="186" height="35" rx="5" fill="#b6ebd9" stroke="none" stroke-width="0" stroke-dasharray="none"/>
+<text x="868" y="1073" font-size="21" font-weight="700" fill="#00645d" text-anchor="middle">11   GDN-2</text>
+<path d="M969 1065h22" fill="none" stroke="#152536" stroke-width="2" stroke-dasharray="none" marker-end="url(#a)"/>
+<rect x="1000" y="1048" width="161" height="35" rx="5" fill="#ffc6b8" stroke="none" stroke-width="0" stroke-dasharray="none"/>
+<text x="1081" y="1073" font-size="21" font-weight="700" fill="#a83226" text-anchor="middle">12   GQA</text>
+<text x="705" y="1031" font-size="21" font-weight="600" fill="#152536" text-anchor="middle">13–14</text>
+<rect x="775" y="1005" width="186" height="35" rx="5" fill="#b6ebd9" stroke="none" stroke-width="0" stroke-dasharray="none"/>
+<text x="868" y="1030" font-size="21" font-weight="700" fill="#00645d" text-anchor="middle">13   GDN-2</text>
+<path d="M969 1022h22" fill="none" stroke="#152536" stroke-width="2" stroke-dasharray="none" marker-end="url(#a)"/>
+<rect x="1000" y="1005" width="161" height="35" rx="5" fill="#ffc6b8" stroke="none" stroke-width="0" stroke-dasharray="none"/>
+<text x="1081" y="1030" font-size="21" font-weight="700" fill="#a83226" text-anchor="middle">14   GQA</text>
+<text x="705" y="988" font-size="21" font-weight="600" fill="#152536" text-anchor="middle">15–16</text>
+<rect x="775" y="962" width="186" height="35" rx="5" fill="#b6ebd9" stroke="none" stroke-width="0" stroke-dasharray="none"/>
+<text x="868" y="987" font-size="21" font-weight="700" fill="#00645d" text-anchor="middle">15   GDN-2</text>
+<path d="M969 979h22" fill="none" stroke="#152536" stroke-width="2" stroke-dasharray="none" marker-end="url(#a)"/>
+<rect x="1000" y="962" width="161" height="35" rx="5" fill="#ffc6b8" stroke="none" stroke-width="0" stroke-dasharray="none"/>
+<text x="1081" y="987" font-size="21" font-weight="700" fill="#a83226" text-anchor="middle">16   GQA</text>
+<text x="705" y="945" font-size="21" font-weight="600" fill="#152536" text-anchor="middle">17–18</text>
+<rect x="775" y="919" width="186" height="35" rx="5" fill="#b6ebd9" stroke="none" stroke-width="0" stroke-dasharray="none"/>
+<text x="868" y="944" font-size="21" font-weight="700" fill="#00645d" text-anchor="middle">17   GDN-2</text>
+<path d="M969 936h22" fill="none" stroke="#152536" stroke-width="2" stroke-dasharray="none" marker-end="url(#a)"/>
+<rect x="1000" y="919" width="161" height="35" rx="5" fill="#ffc6b8" stroke="none" stroke-width="0" stroke-dasharray="none"/>
+<text x="1081" y="944" font-size="21" font-weight="700" fill="#a83226" text-anchor="middle">18   GQA</text>
+<text x="705" y="902" font-size="21" font-weight="600" fill="#152536" text-anchor="middle">19–20</text>
+<rect x="775" y="876" width="186" height="35" rx="5" fill="#b6ebd9" stroke="none" stroke-width="0" stroke-dasharray="none"/>
+<text x="868" y="901" font-size="21" font-weight="700" fill="#00645d" text-anchor="middle">19   GDN-2</text>
+<path d="M969 893h22" fill="none" stroke="#152536" stroke-width="2" stroke-dasharray="none" marker-end="url(#a)"/>
+<rect x="1000" y="876" width="161" height="35" rx="5" fill="#ffc6b8" stroke="none" stroke-width="0" stroke-dasharray="none"/>
+<text x="1081" y="901" font-size="21" font-weight="700" fill="#a83226" text-anchor="middle">20   GQA</text>
+<rect x="649" y="570" width="582" height="297" rx="12" fill="#fff4e7" stroke="none" stroke-width="0" stroke-dasharray="none"/>
+<text x="941" y="855" font-size="21" font-weight="700" fill="#ba490c" text-anchor="middle">Middle  ·  second pass</text>
+<text x="705" y="813" font-size="21" font-weight="600" fill="#152536" text-anchor="middle">21–22</text>
+<rect x="775" y="787" width="186" height="35" rx="5" fill="#b6ebd9" stroke="none" stroke-width="0" stroke-dasharray="none"/>
+<text x="868" y="812" font-size="21" font-weight="700" fill="#00645d" text-anchor="middle">9   GDN-2</text>
+<path d="M969 804h22" fill="none" stroke="#152536" stroke-width="2" stroke-dasharray="none" marker-end="url(#a)"/>
+<rect x="1000" y="787" width="161" height="35" rx="5" fill="#ffc6b8" stroke="none" stroke-width="0" stroke-dasharray="none"/>
+<text x="1081" y="812" font-size="21" font-weight="700" fill="#a83226" text-anchor="middle">10   GQA</text>
+<text x="705" y="770" font-size="21" font-weight="600" fill="#152536" text-anchor="middle">23–24</text>
+<rect x="775" y="744" width="186" height="35" rx="5" fill="#b6ebd9" stroke="none" stroke-width="0" stroke-dasharray="none"/>
+<text x="868" y="769" font-size="21" font-weight="700" fill="#00645d" text-anchor="middle">11   GDN-2</text>
+<path d="M969 761h22" fill="none" stroke="#152536" stroke-width="2" stroke-dasharray="none" marker-end="url(#a)"/>
+<rect x="1000" y="744" width="161" height="35" rx="5" fill="#ffc6b8" stroke="none" stroke-width="0" stroke-dasharray="none"/>
+<text x="1081" y="769" font-size="21" font-weight="700" fill="#a83226" text-anchor="middle">12   GQA</text>
+<text x="705" y="727" font-size="21" font-weight="600" fill="#152536" text-anchor="middle">25–26</text>
+<rect x="775" y="701" width="186" height="35" rx="5" fill="#b6ebd9" stroke="none" stroke-width="0" stroke-dasharray="none"/>
+<text x="868" y="726" font-size="21" font-weight="700" fill="#00645d" text-anchor="middle">13   GDN-2</text>
+<path d="M969 718h22" fill="none" stroke="#152536" stroke-width="2" stroke-dasharray="none" marker-end="url(#a)"/>
+<rect x="1000" y="701" width="161" height="35" rx="5" fill="#ffc6b8" stroke="none" stroke-width="0" stroke-dasharray="none"/>
+<text x="1081" y="726" font-size="21" font-weight="700" fill="#a83226" text-anchor="middle">14   GQA</text>
+<text x="705" y="684" font-size="21" font-weight="600" fill="#152536" text-anchor="middle">27–28</text>
+<rect x="775" y="658" width="186" height="35" rx="5" fill="#b6ebd9" stroke="none" stroke-width="0" stroke-dasharray="none"/>
+<text x="868" y="683" font-size="21" font-weight="700" fill="#00645d" text-anchor="middle">15   GDN-2</text>
+<path d="M969 675h22" fill="none" stroke="#152536" stroke-width="2" stroke-dasharray="none" marker-end="url(#a)"/>
+<rect x="1000" y="658" width="161" height="35" rx="5" fill="#ffc6b8" stroke="none" stroke-width="0" stroke-dasharray="none"/>
+<text x="1081" y="683" font-size="21" font-weight="700" fill="#a83226" text-anchor="middle">16   GQA</text>
+<text x="705" y="641" font-size="21" font-weight="600" fill="#152536" text-anchor="middle">29–30</text>
+<rect x="775" y="615" width="186" height="35" rx="5" fill="#b6ebd9" stroke="none" stroke-width="0" stroke-dasharray="none"/>
+<text x="868" y="640" font-size="21" font-weight="700" fill="#00645d" text-anchor="middle">17   GDN-2</text>
+<path d="M969 632h22" fill="none" stroke="#152536" stroke-width="2" stroke-dasharray="none" marker-end="url(#a)"/>
+<rect x="1000" y="615" width="161" height="35" rx="5" fill="#ffc6b8" stroke="none" stroke-width="0" stroke-dasharray="none"/>
+<text x="1081" y="640" font-size="21" font-weight="700" fill="#a83226" text-anchor="middle">18   GQA</text>
+<text x="705" y="598" font-size="21" font-weight="600" fill="#152536" text-anchor="middle">31–32</text>
+<rect x="775" y="572" width="186" height="35" rx="5" fill="#b6ebd9" stroke="none" stroke-width="0" stroke-dasharray="none"/>
+<text x="868" y="597" font-size="21" font-weight="700" fill="#00645d" text-anchor="middle">19   GDN-2</text>
+<path d="M969 589h22" fill="none" stroke="#152536" stroke-width="2" stroke-dasharray="none" marker-end="url(#a)"/>
+<rect x="1000" y="572" width="161" height="35" rx="5" fill="#ffc6b8" stroke="none" stroke-width="0" stroke-dasharray="none"/>
+<text x="1081" y="597" font-size="21" font-weight="700" fill="#a83226" text-anchor="middle">20   GQA</text>
+<text x="941" y="551" font-size="21" font-weight="700" fill="#425367" text-anchor="middle">Output  ·  independent weights</text>
+<text x="705" y="509" font-size="21" font-weight="600" fill="#152536" text-anchor="middle">33–34</text>
+<rect x="775" y="483" width="186" height="35" rx="5" fill="#b6ebd9" stroke="none" stroke-width="0" stroke-dasharray="none"/>
+<text x="868" y="508" font-size="21" font-weight="700" fill="#00645d" text-anchor="middle">21   GDN-2</text>
+<path d="M969 500h22" fill="none" stroke="#152536" stroke-width="2" stroke-dasharray="none" marker-end="url(#a)"/>
+<rect x="1000" y="483" width="161" height="35" rx="5" fill="#ffc6b8" stroke="none" stroke-width="0" stroke-dasharray="none"/>
+<text x="1081" y="508" font-size="21" font-weight="700" fill="#a83226" text-anchor="middle">22   GQA</text>
+<text x="705" y="466" font-size="21" font-weight="600" fill="#152536" text-anchor="middle">35–36</text>
+<rect x="775" y="440" width="186" height="35" rx="5" fill="#b6ebd9" stroke="none" stroke-width="0" stroke-dasharray="none"/>
+<text x="868" y="465" font-size="21" font-weight="700" fill="#00645d" text-anchor="middle">23   GDN-2</text>
+<path d="M969 457h22" fill="none" stroke="#152536" stroke-width="2" stroke-dasharray="none" marker-end="url(#a)"/>
+<rect x="1000" y="440" width="161" height="35" rx="5" fill="#ffc6b8" stroke="none" stroke-width="0" stroke-dasharray="none"/>
+<text x="1081" y="465" font-size="21" font-weight="700" fill="#a83226" text-anchor="middle">24   GQA</text>
+<text x="705" y="423" font-size="21" font-weight="600" fill="#152536" text-anchor="middle">37–38</text>
+<rect x="775" y="397" width="186" height="35" rx="5" fill="#b6ebd9" stroke="none" stroke-width="0" stroke-dasharray="none"/>
+<text x="868" y="422" font-size="21" font-weight="700" fill="#00645d" text-anchor="middle">25   GDN-2</text>
+<path d="M969 414h22" fill="none" stroke="#152536" stroke-width="2" stroke-dasharray="none" marker-end="url(#a)"/>
+<rect x="1000" y="397" width="161" height="35" rx="5" fill="#ffc6b8" stroke="none" stroke-width="0" stroke-dasharray="none"/>
+<text x="1081" y="422" font-size="21" font-weight="700" fill="#a83226" text-anchor="middle">26   GQA</text>
+<text x="705" y="380" font-size="21" font-weight="600" fill="#152536" text-anchor="middle">39–40</text>
+<rect x="775" y="354" width="186" height="35" rx="5" fill="#b6ebd9" stroke="none" stroke-width="0" stroke-dasharray="none"/>
+<text x="868" y="379" font-size="21" font-weight="700" fill="#00645d" text-anchor="middle">27   GDN-2</text>
+<path d="M969 371h22" fill="none" stroke="#152536" stroke-width="2" stroke-dasharray="none" marker-end="url(#a)"/>
+<rect x="1000" y="354" width="161" height="35" rx="5" fill="#ffc6b8" stroke="none" stroke-width="0" stroke-dasharray="none"/>
+<text x="1081" y="379" font-size="21" font-weight="700" fill="#a83226" text-anchor="middle">28   GQA</text>
+<text x="929" y="1473" font-size="23" font-weight="700" fill="#ba490c" text-anchor="middle">Both middle passes use blocks 9–20.</text>
+<text x="929" y="1506" font-size="21" font-weight="500" fill="#152536" text-anchor="middle">New state and new scales on the second pass.</text>
+<rect x="1310" y="246" width="772" height="573" rx="35" fill="#f4fcf8" stroke="#00645d" stroke-width="2.8" stroke-dasharray="7 7"/>
+<text x="1340" y="295" font-size="32" font-weight="700" fill="#00645d" text-anchor="start">Gated DeltaNet-2</text>
+<text x="2050" y="293" font-size="24" font-weight="700" fill="#00645d" text-anchor="end">20 visits</text>
+<text x="1340" y="332" font-size="22" font-weight="600" fill="#425367" text-anchor="start">12 heads  ·  128 × 128 state per head  ·  FP32 memory</text>
+<rect x="1349.5" y="374" width="365" height="51" rx="12" fill="white" stroke="#152536" stroke-width="2.5" stroke-dasharray="none"/>
+<text x="1532" y="406.598" font-size="21" font-weight="600" fill="#152536" text-anchor="middle">Output projection  ·  1,792</text>
+<rect x="1349.5" y="460" width="365" height="51" rx="12" fill="white" stroke="#152536" stroke-width="2.5" stroke-dasharray="none"/>
+<text x="1532" y="492.598" font-size="21" font-weight="600" fill="#152536" text-anchor="middle">RMSNorm × SiLU gate</text>
+<path d="M1532 460V426" fill="none" stroke="#152536" stroke-width="3" stroke-dasharray="none" marker-end="url(#a)"/>
+<rect x="1349.5" y="547" width="365" height="56" rx="12" fill="#b6ebd9" stroke="#152536" stroke-width="2.5" stroke-dasharray="none"/>
+<text x="1532" y="582.436" font-size="22" font-weight="600" fill="#152536" text-anchor="middle">Update state, then read</text>
+<path d="M1532 547V512" fill="none" stroke="#152536" stroke-width="3" stroke-dasharray="none" marker-end="url(#a)"/>
+<rect x="1349.5" y="643" width="365" height="54" rx="12" fill="white" stroke="#152536" stroke-width="2.5" stroke-dasharray="none"/>
+<text x="1532" y="677.098" font-size="21" font-weight="600" fill="#152536" text-anchor="middle">SiLU  ·  L2-normalize Q, K</text>
+<path d="M1532 643V604" fill="none" stroke="#152536" stroke-width="3" stroke-dasharray="none" marker-end="url(#a)"/>
+<rect x="1349.5" y="736" width="365" height="49" rx="12" fill="white" stroke="#152536" stroke-width="2.5" stroke-dasharray="none"/>
+<text x="1532" y="767.598" font-size="21" font-weight="600" fill="#152536" text-anchor="middle">QKV  ·  4-tap causal conv</text>
+<path d="M1532 736V698" fill="none" stroke="#152536" stroke-width="3" stroke-dasharray="none" marker-end="url(#a)"/>
+<text x="1900" y="404" font-size="21" font-weight="700" fill="#00645d" text-anchor="middle">Per-token controls</text>
+<text x="1900" y="439" font-size="21" font-weight="500" fill="#152536" text-anchor="middle">Output gate</text>
+<path d="M1827 447H1780V485H1718" fill="none" stroke="#152536" stroke-width="3" stroke-dasharray="none" marker-end="url(#a)"/>
+<text x="1900" y="548" font-size="21" font-weight="600" fill="#152536" text-anchor="middle">Decay each row</text>
+<text x="1900" y="579" font-size="21" font-weight="600" fill="#152536" text-anchor="middle">Erase by key</text>
+<text x="1900" y="610" font-size="21" font-weight="600" fill="#152536" text-anchor="middle">Write by value</text>
+<path d="M1809 574H1718" fill="none" stroke="#152536" stroke-width="3" stroke-dasharray="none" marker-end="url(#a)"/>
+<text x="1900" y="688" font-size="21" font-weight="700" fill="#00645d" text-anchor="middle">Fixed-size memory</text>
+<text x="1900" y="720" font-size="21" font-weight="500" fill="#152536" text-anchor="middle">plus three prior</text>
+<text x="1900" y="751" font-size="21" font-weight="500" fill="#152536" text-anchor="middle">QKV projections</text>
+<rect x="1310" y="855" width="772" height="448" rx="35" fill="#fff8f5" stroke="#a83226" stroke-width="2.8" stroke-dasharray="7 7"/>
+<text x="1340" y="901" font-size="31" font-weight="700" fill="#a83226" text-anchor="start">Gated grouped-query attention</text>
+<text x="2050" y="901" font-size="24" font-weight="700" fill="#a83226" text-anchor="end">20 visits</text>
+<text x="1340" y="940" font-size="22" font-weight="600" fill="#425367" text-anchor="start">16 query heads  ·  4 KV heads  ·  128 channels per head</text>
+<rect x="1349.5" y="968" width="365" height="47" rx="12" fill="white" stroke="#152536" stroke-width="2.5" stroke-dasharray="none"/>
+<text x="1532" y="998.598" font-size="21" font-weight="600" fill="#152536" text-anchor="middle">Output projection  ·  1,792</text>
+<rect x="1349.5" y="1048" width="365" height="47" rx="12" fill="white" stroke="#152536" stroke-width="2.5" stroke-dasharray="none"/>
+<text x="1532" y="1078.598" font-size="21" font-weight="600" fill="#152536" text-anchor="middle">× sigmoid gate</text>
+<path d="M1532 1048V1016" fill="none" stroke="#152536" stroke-width="3" stroke-dasharray="none" marker-end="url(#a)"/>
+<rect x="1349.5" y="1127" width="365" height="49" rx="12" fill="#ffc6b8" stroke="#152536" stroke-width="2.5" stroke-dasharray="none"/>
+<text x="1532" y="1158.598" font-size="21" font-weight="600" fill="#152536" text-anchor="middle">Full causal attention</text>
+<path d="M1532 1127V1096" fill="none" stroke="#152536" stroke-width="3" stroke-dasharray="none" marker-end="url(#a)"/>
+<rect x="1349.5" y="1213" width="365" height="50" rx="12" fill="white" stroke="#152536" stroke-width="2.5" stroke-dasharray="none"/>
+<text x="1532" y="1245.098" font-size="21" font-weight="600" fill="#152536" text-anchor="middle">Q/K RMSNorm → RoPE</text>
+<path d="M1532 1213V1177" fill="none" stroke="#152536" stroke-width="3" stroke-dasharray="none" marker-end="url(#a)"/>
+<text x="1900" y="1001" font-size="21" font-weight="700" fill="#a83226" text-anchor="middle">Per-token gate</text>
+<text x="1900" y="1032" font-size="21" font-weight="400" fill="#152536" text-anchor="middle">2,048 channels</text>
+<path d="M1805 1041H1772V1072H1718" fill="none" stroke="#152536" stroke-width="3" stroke-dasharray="none" marker-end="url(#a)"/>
+<text x="1900" y="1136" font-size="21" font-weight="600" fill="#152536" text-anchor="middle">Document-local</text>
+<text x="1900" y="1166" font-size="21" font-weight="600" fill="#152536" text-anchor="middle">KV cache</text>
+<text x="1900" y="1244" font-size="22" font-weight="700" fill="#a83226" text-anchor="middle">θ = 500,000</text>
+<rect x="1310" y="1343" width="772" height="179" rx="22" fill="#f2f4f6" stroke="none" stroke-width="0" stroke-dasharray="none"/>
+<text x="1340" y="1385" font-size="25" font-weight="700" fill="#152536" text-anchor="start">Every block ends with a dense SwiGLU</text>
+<text x="1340" y="1426" font-size="22" font-weight="500" fill="#152536" text-anchor="start">Down[SiLU(Gate(x)) × Up(x)]   ·   1,792 → 4,096 → 1,792</text>
+<text x="1340" y="1485" font-size="23" font-weight="700" fill="#425367" text-anchor="start">32K decode cache   ·   1295.53 MiB per sequence</text>
+</g></svg>

@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="2749" height="2988" viewBox="0 0 2749 2988" role="img" aria-labelledby="title description">
+<title id="title">Xeon-3 (1.094B) — Transformer architecture</title>
+<desc id="description">1,093,774,080 parameters. Token embeddings enter 28 distinct pre-RMSNorm blocks with gated causal grouped-query attention and SwiGLU. Repeat 9–20 twice in total. Use NoPE every fourth block. Q and K use RMSNorm before any rotation. Final RMSNorm is followed by an output projection tied to the token embeddings. Target context of 32,768 tokens.</desc>
+<defs><linearGradient id="decoder" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#539dfa"/><stop offset="1" stop-color="#347bf8"/></linearGradient></defs>
+<rect width="2749" height="2988" fill="white"/>
+<g id="header">
+<text x="1056" y="155" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="153" font-weight="700" fill="#3977f5">Xeon-3 (1.094B)</text>
+<text x="1056" y="253" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="54" font-weight="400" fill="#08090b">8 input + 12 shared × 2 + 8 output blocks</text>
+</g>
+<g id="decoder-stack">
+<rect x="454" y="448" width="1204" height="2211" rx="113" fill="#d6d6d6" stroke="#08090b" stroke-width="6" />
+<rect x="633" y="812" width="855" height="1360" rx="109" fill="url(#decoder)" stroke="#08090b" stroke-width="6" />
+</g>
+<g id="feed-forward-detail">
+<path d="M1275 1104 L1845 980" fill="none" stroke="#08090b" stroke-width="10" stroke-dasharray="11 13"/>
+<rect x="1845" y="622" width="845" height="752" rx="60" fill="#d6d6d6" stroke="#08090b" stroke-width="9" stroke-dasharray="10 9"/>
+<rect x="2052" y="691" width="432" height="102" rx="25" fill="#ffffff" stroke="#08090b" stroke-width="6" />
+<text x="2268" y="756.145" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="41" font-weight="400" fill="#08090b">Down projection</text>
+<rect x="1894" y="973" width="352" height="94" rx="25" fill="#ffffff" stroke="#08090b" stroke-width="6" />
+<text x="2070" y="1033.455" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="39" font-weight="400" fill="#08090b">SiLU activation</text>
+<rect x="1894" y="1138" width="352" height="94" rx="25" fill="#ffffff" stroke="#08090b" stroke-width="6" />
+<text x="2070" y="1198.455" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="39" font-weight="400" fill="#08090b">Gate projection</text>
+<rect x="2290" y="1138" width="352" height="94" rx="25" fill="#ffffff" stroke="#08090b" stroke-width="6" />
+<text x="2466" y="1198.455" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="39" font-weight="400" fill="#08090b">Up projection</text>
+<path d="M2268 1334V1290M2070 1250V1290H2466V1250" fill="none" stroke="#08090b" stroke-width="6" />
+<path d="M0 0 L-14 29 H14 Z" transform="translate(2070 1234) rotate(0) scale(0.85)" fill="#08090b"/>
+<path d="M0 0 L-14 29 H14 Z" transform="translate(2466 1234) rotate(0) scale(0.85)" fill="#08090b"/>
+<circle cx="2268" cy="1290" r="6" fill="#08090b"/>
+<path d="M2070 1138V1087.85" fill="none" stroke="#08090b" stroke-width="6" />
+<path d="M0 0 L-14 29 H14 Z" transform="translate(2070 1070) rotate(0) scale(0.85)" fill="#08090b"/>
+<path d="M2070 973V884H2217M2466 1138V884H2319" fill="none" stroke="#08090b" stroke-width="6" />
+<path d="M0 0 L-14 29 H14 Z" transform="translate(2233 884) rotate(90) scale(0.85)" fill="#08090b"/>
+<path d="M0 0 L-14 29 H14 Z" transform="translate(2303 884) rotate(-90) scale(0.85)" fill="#08090b"/>
+<circle cx="2268" cy="884" r="32" fill="white" stroke="#08090b" stroke-width="6"/>
+<path d="M2254 870l28 28M2254 898l28 -28" fill="none" stroke="#08090b" stroke-width="5" />
+<path d="M2268 852V813.85" fill="none" stroke="#08090b" stroke-width="6" />
+<path d="M0 0 L-14 29 H14 Z" transform="translate(2268 796) rotate(0) scale(0.85)" fill="#08090b"/>
+<path d="M2268 1341 L2329 1422" fill="none" stroke="#08090b" stroke-width="10" stroke-dasharray="11 13"/>
+<text x="1896" y="1492" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="54" font-weight="700" fill="#08090b">Input dim. <tspan fill="#3977f5">1,792</tspan></text>
+<text x="1896" y="1562" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="54" font-weight="700" fill="#08090b">Intermediate dim. <tspan fill="#3977f5">4,096</tspan></text>
+</g>
+<g id="input-and-embedding">
+<text x="1056" y="2944" text-anchor="middle" font-family="Consolas, monospace" font-size="55" font-weight="400" fill="#08090b">Sample input text</text>
+<path d="M1056 2863V2821" fill="none" stroke="#08090b" stroke-width="6" />
+<path d="M0 0 L-14 29 H14 Z" transform="translate(1056 2800) rotate(0) scale(1)" fill="#08090b"/>
+<rect x="864" y="2701" width="384" height="96" rx="25" fill="#ffffff" stroke="#08090b" stroke-width="6" />
+<text x="1056" y="2763.835" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="43" font-weight="400" fill="#08090b">Tokenized text</text>
+<path d="M1056 2701V2446" fill="none" stroke="#08090b" stroke-width="6" />
+<path d="M0 0 L-14 29 H14 Z" transform="translate(1056 2425) rotate(0) scale(1)" fill="#08090b"/>
+<rect x="766" y="2324" width="580" height="98" rx="25" fill="#ffffff" stroke="#08090b" stroke-width="6" />
+<text x="1056" y="2387.835" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="43" font-weight="400" fill="#08090b">Token embedding layer</text>
+<path d="M1361 2414 L1711 2510" fill="none" stroke="#08090b" stroke-width="10" stroke-dasharray="11 13"/>
+<text x="1744" y="2512" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="54" font-weight="700" fill="#08090b">Embedding</text>
+<text x="1744" y="2583" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="54" font-weight="700" fill="#08090b">dimension of <tspan fill="#3977f5">1,792</tspan></text>
+</g>
+<g id="attention-and-residual">
+<path d="M1056 2324V2073" fill="none" stroke="#08090b" stroke-width="6" />
+<path d="M0 0 L-14 29 H14 Z" transform="translate(1056 2052) rotate(0) scale(1)" fill="#08090b"/>
+<rect x="846" y="1949" width="420" height="100" rx="25" fill="#ffffff" stroke="#59c6ff" stroke-width="6" />
+<text x="1056" y="2013.835" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="43" font-weight="400" fill="#08090b">Pre-RMSNorm 1</text>
+<path d="M1056 1949V1846" fill="none" stroke="#08090b" stroke-width="6" />
+<path d="M0 0 L-14 29 H14 Z" transform="translate(1056 1825) rotate(0) scale(1)" fill="#08090b"/>
+<rect x="799" y="1640" width="514" height="182" rx="32" fill="#54565b" stroke="#08090b" stroke-width="6" />
+<text x="1056" y="1693" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="43" font-weight="400" fill="#ffffff">Gated causal</text>
+<text x="1056" y="1745" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="45" font-weight="700" fill="#59c6ff">grouped-query</text>
+<text x="1056" y="1796" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="42" font-weight="400" fill="#ffffff">attention (GQA)</text>
+<path d="M1056 1640V1564" fill="none" stroke="#08090b" stroke-width="6" />
+<path d="M0 0 L-14 29 H14 Z" transform="translate(1056 1543) rotate(0) scale(1)" fill="#08090b"/>
+<path d="M1056 2112H1373V1504H1117" fill="none" stroke="#08090b" stroke-width="6" />
+<path d="M0 0 L-14 29 H14 Z" transform="translate(1094 1504) rotate(-90) scale(1)" fill="#08090b"/>
+<circle cx="1056" cy="2112" r="7" fill="#08090b"/>
+<circle cx="1056" cy="1504" r="36" stroke="#08090b" stroke-width="6" fill="white"/>
+<path d="M1035 1504h42 m-21 -21v42" fill="none" stroke="#08090b" stroke-width="5" />
+<path d="M1321 1789 L1877 1919" fill="none" stroke="#08090b" stroke-width="10" stroke-dasharray="11 13"/>
+<text x="1915" y="1782" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="55" font-weight="700" fill="#08090b">Attention heads</text>
+<text x="1915" y="1856" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="51" font-weight="700" fill="#08090b"><tspan fill="#3977f5">16</tspan> query heads</text>
+<text x="1915" y="1922" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="51" font-weight="700" fill="#08090b"><tspan fill="#3977f5">4</tspan> key/value heads</text>
+<text x="1915" y="1988" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="51" font-weight="700" fill="#08090b"><tspan fill="#3977f5">128</tspan> dimensions per head</text>
+<text x="1915" y="2110" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="55" font-weight="700" fill="#08090b">Projection widths</text>
+<text x="1915" y="2180" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="51" font-weight="700" fill="#08090b">Query  <tspan fill="#3977f5">2,048</tspan></text>
+<text x="1915" y="2246" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="51" font-weight="700" fill="#08090b">Key and value  <tspan fill="#3977f5">512</tspan> each</text>
+</g>
+<g id="position-encoding">
+<rect x="339" y="1486" width="418" height="96" rx="25" fill="#ffffff" stroke="#59c6ff" stroke-width="6" />
+<text x="548" y="1548.835" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="43" font-weight="400" fill="#08090b">Q/K RMSNorm</text>
+<path d="M548 1582V1641" fill="none" stroke="#08090b" stroke-width="6" />
+<path d="M0 0 L-14 29 H14 Z" transform="translate(548 1667) rotate(180) scale(0.94)" fill="#08090b"/>
+<rect x="276" y="1670" width="432" height="133" rx="25" fill="#ffffff" stroke="#08090b" stroke-width="6" />
+<text x="492" y="1723" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="42" font-weight="400" fill="#08090b">3:1 RoPE / NoPE</text>
+<text x="492" y="1775" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="41" font-weight="400" fill="#08090b">θ = 500,000</text>
+<path d="M708 1736 H775" fill="none" stroke="#08090b" stroke-width="6" />
+<path d="M0 0 L-14 29 H14 Z" transform="translate(796 1736) rotate(90) scale(1)" fill="#08090b"/>
+<path d="M335 1820 L218 2071" fill="none" stroke="#08090b" stroke-width="10" stroke-dasharray="11 13"/>
+<text x="35" y="2161" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="43" font-weight="700" fill="#08090b">Target context</text>
+<text x="35" y="2233" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="52" font-weight="700" fill="#08090b"><tspan fill="#3977f5">32,768</tspan> tokens</text>
+</g>
+<g id="feed-forward-and-residual">
+<path d="M1056 1468V1403" fill="none" stroke="#08090b" stroke-width="6" />
+<path d="M0 0 L-14 29 H14 Z" transform="translate(1056 1382) rotate(0) scale(1)" fill="#08090b"/>
+<rect x="846" y="1279" width="420" height="100" rx="25" fill="#ffffff" stroke="#59c6ff" stroke-width="6" />
+<text x="1056" y="1343.835" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="43" font-weight="400" fill="#08090b">Pre-RMSNorm 2</text>
+<path d="M1056 1279V1185" fill="none" stroke="#08090b" stroke-width="6" />
+<path d="M0 0 L-14 29 H14 Z" transform="translate(1056 1164) rotate(0) scale(1)" fill="#08090b"/>
+<rect x="835" y="1047" width="442" height="114" rx="25" fill="#d6d6d6" stroke="#08090b" stroke-width="6" />
+<text x="1056" y="1117.8" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="40" font-weight="400" fill="#08090b">SwiGLU feed-forward</text>
+<path d="M1056 1047V970" fill="none" stroke="#08090b" stroke-width="6" />
+<path d="M0 0 L-14 29 H14 Z" transform="translate(1056 949) rotate(0) scale(1)" fill="#08090b"/>
+<path d="M1056 1430H1373V910H1117" fill="none" stroke="#08090b" stroke-width="6" />
+<path d="M0 0 L-14 29 H14 Z" transform="translate(1094 910) rotate(-90) scale(1)" fill="#08090b"/>
+<circle cx="1056" cy="1430" r="7" fill="#08090b"/>
+<circle cx="1056" cy="910" r="36" stroke="#08090b" stroke-width="6" fill="white"/>
+<path d="M1035 910h42 m-21 -21v42" fill="none" stroke="#08090b" stroke-width="5" />
+</g>
+<g id="repeat-count">
+<path d="M610 2023 C583 2035 587 2057 604 2081 L622 2107 Q644 2137 624 2161 Q654 2151 673 2178 L699 2210 Q718 2233 746 2218" fill="none" stroke="#08090b" stroke-width="8" />
+<text x="605" y="2194" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="71" font-weight="700" fill="#3977f5">40×</text>
+</g>
+<g id="execution">
+<text x="1720" y="2705" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="52" font-weight="700" fill="#08090b"><tspan fill="#3977f5">28</tspan> distinct blocks</text>
+<text x="1720" y="2775" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="52" font-weight="700" fill="#08090b">Blocks <tspan fill="#3977f5">9–20</tspan> run twice</text>
+<text x="1720" y="2845" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="52" font-weight="700" fill="#08090b"><tspan fill="#3977f5">40</tspan> applications in total</text>
+<text x="1915" y="2312" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="51" font-weight="700" fill="#08090b">Gate  <tspan fill="#3977f5">2,048</tspan> channels</text>
+<text x="1915" y="2378" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="47" font-weight="700" fill="#08090b">SDPA <tspan fill="#3977f5">× sigmoid gate</tspan></text>
+</g>
+<g id="output">
+<path d="M1056 874V775" fill="none" stroke="#08090b" stroke-width="6" />
+<path d="M0 0 L-14 29 H14 Z" transform="translate(1056 754) rotate(0) scale(1)" fill="#08090b"/>
+<rect x="852.5" y="659" width="407" height="92" rx="25" fill="#ffffff" stroke="#08090b" stroke-width="6" />
+<text x="1056" y="719.835" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="43" font-weight="400" fill="#08090b">Final RMSNorm</text>
+<path d="M1056 659V625" fill="none" stroke="#08090b" stroke-width="6" />
+<path d="M0 0 L-14 29 H14 Z" transform="translate(1056 604) rotate(0) scale(1)" fill="#08090b"/>
+<rect x="793" y="505" width="526" height="96" rx="25" fill="#ffffff" stroke="#08090b" stroke-width="6" />
+<text x="1056" y="567.835" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="43" font-weight="400" fill="#08090b">Tied output projection</text>
+<path d="M1056 505V371" fill="none" stroke="#08090b" stroke-width="6" />
+<path d="M0 0 L-14 29 H14 Z" transform="translate(1056 350) rotate(0) scale(1)" fill="#08090b"/>
+<path d="M1328 510 L1445 404" fill="none" stroke="#08090b" stroke-width="10" stroke-dasharray="11 13"/>
+<text x="1450" y="386" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="55" font-weight="700" fill="#08090b">Vocabulary size of <tspan fill="#3977f5">65,536</tspan></text>
+</g>
+</svg>
