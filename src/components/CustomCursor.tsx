@@ -105,6 +105,7 @@ export default function CustomCursor() {
   return (
     <div
       aria-hidden
+      data-custom-cursor
       className="pointer-events-none fixed inset-0 z-[95]"
       style={{ opacity: visible ? 1 : 0, transition: "opacity 0.25s" }}
     >

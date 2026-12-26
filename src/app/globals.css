@@ -254,10 +254,12 @@ body {
 /* ---------- Custom cursor ---------- */
 
 @media (pointer: fine) {
-  body.cursor-hidden,
-  body.cursor-hidden * {
+  /* Native modal dialogs sit above the site's custom cursor in the top layer. */
+  body.cursor-hidden:not(:has(dialog:modal)),
+  body.cursor-hidden:not(:has(dialog:modal)) * {
     cursor: none !important;
   }
+  body:has(dialog:modal) [data-custom-cursor] { visibility: hidden; }
 }
 
 /* ==========================================================================
@@ -568,6 +570,7 @@ body:has(.diagram-dialog[open]) { overflow: hidden; }
 .diagram-actions button, .diagram-actions a { min-width: 32px; min-height: 32px; display: grid;
   place-items: center; padding: .25rem .55rem; border: 1px solid var(--ink); }
 .diagram-actions button:disabled { opacity: .45; }
+.diagram-actions button:not(:disabled), .diagram-actions a { cursor: pointer; }
 .diagram-actions button:not(:disabled):hover, .diagram-actions a:hover { background: var(--ink); color: var(--paper); }
 .diagram-actions span { min-width: 4ch; text-align: center; }
 .diagram-dialog :focus-visible { outline: 2px solid var(--blade); outline-offset: 1px; }
