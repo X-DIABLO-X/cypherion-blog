@@ -54,7 +54,9 @@ export default function FeaturedPost({ post }: { post: PostMeta }) {
 
         <div className="flex flex-col justify-center p-6 md:p-9">
           <div className="flex items-center gap-2.5 text-[10px] tracking-[0.22em] text-ink/45">
-            <span>{formatDate(post.date)}</span>
+            <time dateTime={post.archiveDate ?? post.date} title={post.archiveDate ? "Archive date" : undefined}>
+              {formatDate(post.archiveDate ?? post.date)}
+            </time>
             <span aria-hidden>·</span>
             <span>{post.readingTime} MIN READ</span>
           </div>

@@ -73,7 +73,9 @@ export default function ArticleHeader({ post }: { post: Post }) {
           </p>
 
           <div className="mt-7 flex items-center gap-4 border-t-2 border-paper/20 pt-4 text-[11px] tracking-[0.16em] text-paper/50">
-            <span>{formatDate(post.date)}</span>
+            <time dateTime={post.archiveDate ?? post.date}>
+              {post.archiveDate && "Archive · "}{formatDate(post.archiveDate ?? post.date)}
+            </time>
             <span aria-hidden>·</span>
             <span>{post.readingTime} MIN READ</span>
             <span aria-hidden className="ml-auto hidden sm:inline">

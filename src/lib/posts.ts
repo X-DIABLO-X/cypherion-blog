@@ -12,6 +12,7 @@ export type PostMeta = {
   title: string;
   description: string;
   date: string;
+  archiveDate?: string;
   tags: string[];
   kanji: string;
   accent: Accent;
@@ -57,6 +58,7 @@ export function getAllPosts(): PostMeta[] {
         title: data.title as string,
         description: data.description as string,
         date: data.date as string,
+        archiveDate: data.archiveDate as string | undefined,
         tags: (data.tags as string[]) ?? [],
         kanji: (data.kanji as string) ?? "記",
         accent: (data.accent as Accent) ?? "blade",
@@ -66,7 +68,7 @@ export function getAllPosts(): PostMeta[] {
       const archiveOrder = typeof data.archiveOrder === "number" ? data.archiveOrder : Infinity;
       return { post, archiveOrder };
     })
-    .sort((a, b) => b.post.date.localeCompare(a.post.date) ||
+    .sort((a, b) => (b.post.archiveDate ?? b.post.date).localeCompare(a.post.archiveDate ?? a.post.date) ||
       a.archiveOrder - b.archiveOrder || a.post.slug.localeCompare(b.post.slug))
     .map(({ post }) => post);
 }
@@ -83,6 +85,7 @@ export async function getPostBySlug(slug: string): Promise<Post | null> {
     title: data.title as string,
     description: data.description as string,
     date: data.date as string,
+    archiveDate: data.archiveDate as string | undefined,
     tags: (data.tags as string[]) ?? [],
     kanji: (data.kanji as string) ?? "記",
     accent: (data.accent as Accent) ?? "blade",

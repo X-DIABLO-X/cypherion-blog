@@ -44,8 +44,10 @@ only two files that touch content; nothing else needs to change to add a post.
 
 Use the actual public release date of the article in UTC for `date`. Dates of
 papers, product releases, and experiments belong in the body with their sources.
-For entries published on the same day, an optional `archiveOrder` puts lower
-numbers first without changing the displayed or shared publication date.
+An optional `archiveDate` sets the visible date and position in the retrospective
+archive. Use a date on or after the public release of the work discussed.
+For entries sharing a visible date, an optional `archiveOrder` puts lower
+numbers first. Publication metadata still uses `date`.
 
 ## Art
 
