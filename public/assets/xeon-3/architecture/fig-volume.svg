@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="534" viewBox="0 0 1000 534" role="img"><title>When did “volume” move into first place?</title><desc>A positive margin means the correct completion beats all three distractors. Only step 2196 with support is positive.</desc>
+<rect x="0" y="0" width="1000" height="534" fill="#fff"/>
+<rect x="0" y="0" width="1000" height="53" fill="#101321"/>
+<text x="30" y="35" font-family="Consolas, monospace" font-size="21" font-weight="700" text-anchor="start" fill="#fff">XEON–3  /  01    /    SCIQ    /    1.238B</text>
+<path d="M827 53 L860 0" stroke="#174bee" stroke-width="9" />
+<path d="M844 53 L877 0" stroke="#174bee" stroke-width="9" />
+<path d="M861 53 L894 0" stroke="#174bee" stroke-width="9" />
+<path d="M878 53 L911 0" stroke="#174bee" stroke-width="9" />
+<path d="M895 53 L928 0" stroke="#174bee" stroke-width="9" />
+<path d="M912 53 L945 0" stroke="#174bee" stroke-width="9" />
+<path d="M929 53 L962 0" stroke="#174bee" stroke-width="9" />
+<path d="M946 53 L979 0" stroke="#174bee" stroke-width="9" />
+<text x="30" y="111" font-family="Arial, sans-serif" font-size="41" font-weight="750" text-anchor="start" fill="#101321">When did “volume” move into first place?</text>
+<text x="31" y="154" font-family="Arial, sans-serif" font-size="26" font-weight="500" text-anchor="start" fill="#505869">Score of “volume” minus the best wrong option, in nats per token</text>
+<path d="M244 204 L244 434" stroke="#bbc1cc" stroke-width="1" />
+<text x="244" y="192" font-family="Consolas, monospace" font-size="20" font-weight="700" text-anchor="middle" fill="#505869">-1</text>
+<path d="M390.5 204 L390.5 434" stroke="#bbc1cc" stroke-width="1" />
+<text x="390.5" y="192" font-family="Consolas, monospace" font-size="20" font-weight="700" text-anchor="middle" fill="#505869">-0.5</text>
+<path d="M537 204 L537 434" stroke="#101321" stroke-width="2" />
+<text x="537" y="192" font-family="Consolas, monospace" font-size="20" font-weight="700" text-anchor="middle" fill="#505869">0</text>
+<path d="M683.5 204 L683.5 434" stroke="#bbc1cc" stroke-width="1" />
+<text x="683.5" y="192" font-family="Consolas, monospace" font-size="20" font-weight="700" text-anchor="middle" fill="#505869">+0.5</text>
+<path d="M830 204 L830 434" stroke="#bbc1cc" stroke-width="1" />
+<text x="830" y="192" font-family="Consolas, monospace" font-size="20" font-weight="700" text-anchor="middle" fill="#505869">+1</text>
+<text x="32" y="192" font-family="Consolas, monospace" font-size="20" font-weight="700" text-anchor="start" fill="#505869">STEP</text>
+<text x="30" y="254" font-family="Consolas, monospace" font-size="29" font-weight="700" text-anchor="start" fill="#101321">310</text>
+<path d="M317.25 237 L313.81640625 255" stroke="#505869" stroke-width="3" />
+<circle cx="317.25" cy="237" r="9" fill="#fff" stroke="#101321" stroke-width="2.5"/>
+<circle cx="313.81640625" cy="255" r="10" fill="#174bee" stroke="#174bee" stroke-width="2.5"/>
+<text x="298.25" y="244" font-family="Consolas, monospace" font-size="23" font-weight="700" text-anchor="end" fill="#101321">-0.75</text>
+<text x="331.81640625" y="264" font-family="Consolas, monospace" font-size="23" font-weight="700" text-anchor="start" fill="#174bee">-0.76</text>
+<text x="30" y="332" font-family="Consolas, monospace" font-size="29" font-weight="700" text-anchor="start" fill="#101321">1,664</text>
+<path d="M302.37109375 315 L437.42578125 333" stroke="#505869" stroke-width="3" />
+<circle cx="302.37109375" cy="315" r="9" fill="#fff" stroke="#101321" stroke-width="2.5"/>
+<circle cx="437.42578125" cy="333" r="10" fill="#174bee" stroke="#174bee" stroke-width="2.5"/>
+<text x="283.37109375" y="322" font-family="Consolas, monospace" font-size="23" font-weight="700" text-anchor="end" fill="#101321">-0.80</text>
+<text x="455.42578125" y="342" font-family="Consolas, monospace" font-size="23" font-weight="700" text-anchor="start" fill="#174bee">-0.34</text>
+<text x="30" y="410" font-family="Consolas, monospace" font-size="29" font-weight="700" text-anchor="start" fill="#101321">2,196</text>
+<path d="M454.021484375 393 L897.52734375 411" stroke="#505869" stroke-width="3" />
+<circle cx="454.021484375" cy="393" r="9" fill="#fff" stroke="#101321" stroke-width="2.5"/>
+<circle cx="897.52734375" cy="411" r="10" fill="#174bee" stroke="#174bee" stroke-width="2.5"/>
+<text x="435.021484375" y="400" font-family="Consolas, monospace" font-size="23" font-weight="700" text-anchor="end" fill="#101321">-0.28</text>
+<text x="915.52734375" y="420" font-family="Consolas, monospace" font-size="23" font-weight="700" text-anchor="start" fill="#174bee">+1.23</text>
+<path d="M30 454 L969 454" stroke="#101321" stroke-width="2" />
+<circle cx="49" cy="495" r="9" fill="#fff" stroke="#101321" stroke-width="2.5"/>
+<text x="72" y="504" font-family="Arial, sans-serif" font-size="26" font-weight="500" text-anchor="start" fill="#101321">Question alone</text>
+<circle cx="379" cy="495" r="10" fill="#174bee" stroke="#174bee" stroke-width="2.5"/>
+<text x="401" y="504" font-family="Arial, sans-serif" font-size="26" font-weight="500" text-anchor="start" fill="#101321">With the supporting sentence</text>
+</svg>

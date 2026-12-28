@@ -1,6 +1,6 @@
 ---
-title: "XEON-3: A 1.238B HYBRID LANGUAGE MODEL FROM SCRATCH"
-description: "Building Xeon-3 with gated recurrent memory, grouped-query attention and shared depth. What 128K proxy tests, H100 kernel experiments and 872M training tokens actually showed."
+title: "DID XEON-3 READ THE PASSAGE? TRAINING A 1.238B LANGUAGE MODEL FROM SCRATCH"
+description: "We're 1.4B tokens into pretraining Xeon-3. Why did it get a seven-word question wrong with the answer right in front of it?"
 date: "2026-12-26"
 archiveDate: "2026-12-26"
 archiveOrder: 1
@@ -10,151 +10,236 @@ accent: "blade"
 cover: "/assets/cover-xeon-3-manga.webp"
 ---
 
-At step 1,664, Xeon-3 had learned to finish a small Python function. Given `def add(a, b):` followed by `return`, it produced `a + b`. Given “The capital of France is,” it started talking about the Netherlands. Both results came from the same checkpoint on an RTX 4050 laptop. The first made me want to keep training. The second made me want better tests.
+Of the 32 science questions we used to test Xeon-3, the one I keep coming back to is probably the easiest.
 
-Xeon-3 is a 1.238B-parameter language model initialized from scratch. It uses recurrent memory in three out of every four decoder blocks, full grouped-query attention in the fourth, and runs the middle of the decoder twice with shared weights. The project has a 50B-token pretraining plan. This report covers the completed 31M-parameter architecture experiments, the full-size H100 run through **872,415,232 training tokens**, and the early checkpoints I could run on a laptop.
+> Gases have no definite shape or what?
 
-## From Xeon-1 to a hybrid decoder
+The options were growth, mass, smell and volume. At step 1,664, our model got it wrong. So what happens if we give it the relevant passage from [SciQ](https://huggingface.co/datasets/allenai/sciq) right above the question?
 
-Xeon-1 was a 493M-parameter decoder with 24 blocks, grouped-query attention, RoPE, pre-RMSNorm and SwiGLU. Building it on TPU made sharding, checkpointing and input throughput concrete problems. Xeon-3 carries forward the decoder-only structure, grouped query heads, tied embeddings and SwiGLU. The new design spends more of its depth on recurrent state, with periodic full attention to retain direct access to earlier tokens.
+> Gases have no definite shape or volume.
 
-![Xeon-3 decoder execution diagram. Eight early blocks run once, the same twelve middle blocks run twice, and eight final blocks run once. Each four-block group runs three Gated DeltaNet-2 mixers and one full grouped-query attention mixer.](/assets/xeon-3/decoder.webp)
+It still got it wrong.
 
-### Full architecture diagram
+At this point we had spent quite a bit of time trying to get a much smaller version of Xeon-3 to answer questions about a novel, with the relevant paragraph sometimes tens of thousands of tokens away. Here we had the full 1.238B-parameter model, the answer was literally the last word of the preceding sentence, and it couldn't pick it out of four options.
 
-[![Expand the complete Xeon-3 v8 architecture. The figure shows all 40 visits in order, both mixer paths, tensor shapes and the exact 1,238,239,100-parameter breakdown.](/assets/xeon-3/architecture/xeon-3-v8-full.svg)](/assets/xeon-3/architecture/xeon-3-v8-full.svg)
+Now, if all we had saved was a column of ones and zeroes (correct and incorrect), we'd have missed something fairly interesting.
 
-Select the diagram to open the zoom viewer. Scroll to zoom at the pointer and drag to pan. Read the main decoder from bottom to top and each execution row from left to right. The tensor and parameter panels sit below the mixer diagrams. The earlier architecture figures are in the [diagram archive](#architecture-diagram-archive).
+[![The score for volume relative to the strongest wrong choice at steps 310, 1,664 and 2,196. With the sentence, the margin goes from −0.76 to −0.34 to +1.23.](/assets/xeon-3/architecture/fig-volume.svg)](/assets/xeon-3/architecture/fig-volume.svg)
 
-| Component | Xeon-3 v8 |
+*Figure 1. Each pair is the same checkpoint answering the same question twice. To the right of zero, “volume” wins. At step 1,664 the sentence closed more than half the gap. Another 532 updates later it changed the answer.*
+
+We trained Xeon-3 from scratch to predict the next token. To ask a multiple-choice question we append each possible answer to the prompt in turn and score how likely the model considers that continuation. Some answers take more tokens than others (think of “volume” and “a capsule”). To account for that we average the log probabilities over the tokens in each answer. The difference between the correct answer's score and the highest scoring wrong answer is the margin in Figure 1.
+
+The answer was still wrong. The margin had gone from −0.80 to −0.34.
+
+**Training update, 28 December 2026.** We reached **step 2,673** on the A100, or **1,401,421,824 training tokens**. After the first update, the median was 8,277 tokens per second across steps 2,662–2,673. The last backup confirmed in this snapshot was step 2,661. The most recent checkpoint we scored on this full set of questions was **2,196**. The full model is training on sequences of 2,048 tokens. The 128K experiments in this post were on 31.47M-parameter versions we used to decide what to train.
+
+## What did the other 31 questions tell us?
+
+We took three checkpoints and ran the same 32 questions through each. We also scored 20 passages, five each from *Dracula*, *Jane Eyre*, *Great Expectations* and *Moby-Dick*. For the books, we gave the model the beginning of each sequence and measured how well it predicted the next token at each of 384 positions. That gave us 7,680 predictions we could compare across checkpoints.
+
+| Step | 310 | 1,664 | 2,196 |
+| --- | ---: | ---: | ---: |
+| Tokens trained | 163M | 872M | 1.15B |
+| Book loss ↓ | 6.453 | 3.743 | 3.630 |
+| Question alone | 9/32 | 18/32 | 17/32 |
+| With nearby text | 8/32 | 20/32 | 22/32 |
+
+Book loss is the average negative log probability of the actual next token, in nats. We used the same tokenizer and exactly the same positions in each book throughout (changing either makes the numbers harder to compare). Two SciQ records had an empty passage, so the prompt for those two stayed the same in both conditions.
+
+At step 2,196, all 17 questions the model got right on its own stayed right. Five more moved from wrong to right when we supplied the passage. Those five concerned the volume of a gas, vesicles, barnacles, nuclear fusion and the extra layer outside the cell wall of some prokaryotes.
+
+I like the gas example precisely because it's such an easy one to cheat on. A model could do well by completing a phrase it has just seen. Would it still pick volume if the paragraph said that a gas expands to fill whatever container it's in? We haven't run that version yet.
+
+The book results were more consistent. Loss went down on **all 20 passages** between the first two checkpoints, and again on all 20 between the last two. We reserved these books for evaluation in the earlier experiments. With public domain books one also has to account for copies in web crawls. We haven't ruled out every such overlap in the full pretraining corpus.
+
+### What does the model write on its own?
+
+We loaded the step 1,664 export on an RTX 4050 laptop and let it pick the most likely next token repeatedly (greedy decoding). Here are a few of the continuations, cut short for space.
+
+| We typed | Xeon-3 continued |
 | --- | --- |
-| Unique trainable parameters | 1,238,239,100 |
-| Stored blocks / block applications | 28 / 40 |
-| Hidden width / SwiGLU intermediate width | 1,792 / 4,096 |
-| Recurrent / attention blocks | 21 / 7 stored, 30 / 10 executed |
-| Attention heads | 16 query heads, 4 key-value heads, width 128 |
-| Recurrent heads | 12 heads, width 128, causal depthwise convolution of width 4 |
-| Residual structure | Mixer then SwiGLU, each preceded by RMSNorm and followed by a scaled residual addition |
-| Positional encoding | No explicit positional encoding in the full-attention path |
-| Tokenizer / output projection | 65,536-entry byte BPE, embeddings tied to the output head |
-| Training objective | Next-token cross-entropy plus 0.0001 times squared log-partition |
-| Context milestones | 2,048 in the production run below, 32,768 planned in cooldown, 131,072 exercised in proxy experiments |
+| `def add(a, b):` followed by `return` | `a + b` |
+| The capital of France is | the capital of the Netherlands. |
+| Water freezes at a temperature of | 100 degrees Fahrenheit. |
+| Once upon a time in a quiet village | there lived a young man named Maud. She was a young man… |
+| Mira put the bronze key inside the blue box. Later, she opened the blue box and found | the gold. |
 
-The shared middle blocks keep the number of stored weights at 28 blocks. Running them a second time still costs sequential compute, activations during training, and separate recurrent or attention cache state per visit. Every block is dense. There is no expert router. The tied embedding and output matrix contains 65,536 × 1,792 = **117,440,512 weights**, about 9.5% of the model. The tokenizer size is an allocation choice between compression and model capacity. Establishing the best vocabulary size would require a controlled tokenizer comparison on the same text and architecture.
+“The gold” is a perfectly plausible thing to find in a box. The annoying part is that we had just told it what was in the box. To understand where that information could have gone, it helps to follow one word through the model.
 
-The biggest allocation is SwiGLU, at 28 × 3 × 1,792 × 4,096 = **616,562,688 weights**. The three matrices per block implement the gate, value and down projections. The rest of the count covers the two mixer families, normalization and the visit-specific residual scales and depth queries. Parameter sharing keeps those large mixer and feed-forward projection matrices from appearing twice in the checkpoint.
+## Where does the bronze key go?
 
-### Mixing over tokens
+In [Xeon-1](/blog/training-xeon-1-a-493m-parameter-llm-from-scratch/), our 493M-parameter decoder, all 24 blocks could look back at earlier tokens using attention. When the model gets to “found”, each of those blocks gets a chance to look directly at a representation of “bronze”.
 
-The recurrent branch projects queries, keys and values, then applies a short causal convolution. Unit-length queries and keys address an FP32 matrix state. Separate erase and write gates control how old associations are modified and what gets written. A per-channel log-decay controls how quickly past state fades. The output is read with the query, normalized and gated before projection. The state size per head stays fixed as a sequence grows.
+This is convenient. It also means that, as we generate the story, we have to keep something around for every word piece in it, at every one of those blocks. These are the keys and values in the KV cache. (In retrospect, I could have picked an object other than a key.)
 
-The attention blocks keep the full within-document history. Four query heads share each key-value head. Query and key RMSNorm are followed by causal scaled dot-product attention. A sigmoid gate applied to its output conditions which channels reach the output projection. The lack of rotary encoding on this path still leaves causal order and the order-sensitive recurrent and convolution branches. Full attention retains a length-dependent KV cache and quadratic attention work during prefill.
+In Xeon-3 we gave most blocks a different job. They update a small matrix as they read. The matrix can carry information about Mira, the box and its contents forward, but there's no row reserved for the third word of the story. What happens when Mira takes the key out of the box? Ideally, we want to change the association with the box while leaving everything else we know about Mira intact.
 
-For one sequence, ten full-attention visits with four KV heads and BF16 keys and values use **20 KiB per cached token**, or **2.50 GiB at 128K**. The recurrent matrices across the other thirty visits total **22.5 MiB in FP32**. These are cache-size calculations from tensor shapes. They exclude weights, convolution history, temporary buffers and allocator overhead.
+Every fourth block still gets to look back at individual tokens in the document. We borrowed this spacing from [Kimi Linear](https://arxiv.org/html/2510.26692#S5.SS2). Kimi uses Kimi Delta Attention and multi-head latent attention. Our combination is a bounded variant of Gated DeltaNet-2 and gated grouped-query attention (GQA).
 
-Two papers provided useful comparisons. The original Gated DeltaNet paper held architecture comparisons to roughly 1.3B parameters and 100B FineWeb-Edu tokens, and evaluated hybrids alongside standalone mixers. Kimi Linear tested several ratios of recurrent to full-attention layers and reported its best validation perplexity within that experiment at 3:1. Xeon-3 borrows the cadence and uses its own bounded Gated DeltaNet-2 with GQA. Kimi Linear pairs KDA with MLA, and its quality and latency measurements belong to that model. The GQA paper and Qiu et al.’s placement ablations also motivated sharing KV heads and trying the sigmoid after attention. [Gated DeltaNet §4](https://arxiv.org/html/2412.06464#S4) · [Kimi Linear §5.2](https://arxiv.org/html/2510.26692#S5.SS2) · [GQA](https://arxiv.org/abs/2305.13245) · [Gated attention](https://arxiv.org/html/2505.06708)
+[![Full Xeon-3 v8 architecture. The 28 blocks run in the order 1–8, 9–20, 9–20, 21–28. The diagrams show both mixers, the layer shapes and the parameter counts.](/assets/xeon-3/architecture/xeon-3-v8-full.svg)](/assets/xeon-3/architecture/xeon-3-v8-full.svg)
 
-### Mixing over depth
+*Figure 2. Follow the decoder from the bottom up. The two rows numbered 9–20 use the same weights. Open the figure to zoom in on the projections and the parameter breakdown. The [earlier designs](#architecture-diagram-archive) are below the article.*
 
-ARLoop gives both branches of a middle visit a learned query over earlier depth representations for the **same token**. The candidates include the original embedding, a small bank of recent group summaries, and the current group’s partial residual when applicable. The query scores RMS-normalized candidates, and a softmax-weighted sum reads their values. A block can thus reconsider earlier features on its second visit. The two passes have distinct residual scales and depth queries.
+### Three blocks update a memory. The fourth reads the document.
 
-Moonshot’s Attention Residuals is a useful reference for summarizing residual history by groups. Geiping et al. show a different use of shared depth, with a model trained to iterate at test time. Xeon-3 executes two fixed middle passes. The experiments here measure that design and provide no evidence about increasing iteration count at inference. [Attention Residuals](https://github.com/MoonshotAI/Attention-Residuals) · [Recurrent depth experiments](https://arxiv.org/html/2502.05171)
+In a recurrent block, a short convolution combines the current position and up to three preceding positions (a window of four). Each of 12 heads uses a key to address its own 128 × 128 matrix. The block can fade old information, erase part of what it finds under that key, and write a new value. A query reads the updated matrix. The [gated delta rule](https://arxiv.org/abs/2412.06464) is a good starting point for the distinction between fading the whole memory and correcting one association.
 
-## Why the first long-context runs failed
+In a full attention block, 16 query heads share four sets of keys and values. This is where [grouped-query attention](https://arxiv.org/abs/2305.13245) helps. Four queries can ask different questions about the history while sharing the same stored information. After attention, a [sigmoid gate](https://arxiv.org/abs/2505.06708) controls how much of each output channel gets through. We normalize the queries and keys and omit rotary position embeddings on this path. The causal mask still prevents a token from looking ahead, and both the recurrent updates and convolution depend on word order.
 
-An early unbounded model failed on all four novels at 128K on one seed. The first non-finite cache appeared in its first recurrent block. Replaying one head’s projected inputs and decay on CPU in FP64 produced a maximum absolute state entry of about 1.54 × 10¹⁰ at 8,192 tokens and 2.94 × 10⁶⁶ at 65,536. That later value exceeds the range of FP32. Looking at the recurrence analytically gave us a better fix than increasing precision.
+### Why does a 28-block model run 40 blocks?
 
-For a unit key `k`, let `D` be the diagonal matrix of decay factors, and let `β` be the mean of the sigmoid erase probabilities across channels of one head at one token. With `S` the key-by-value state, `v` the new value and `w` its write gate, the bounded update is:
+The first eight blocks run once. We run blocks 9 through 20 twice and then finish with blocks 21 through 28. Think of block 9 on its first pass. It gets the output of block 8. The next time we call block 9, the token has already made its way through block 20.
 
-~~~text
-S_new = (I - β k kᵀ) D S_old + k (w ⊙ v)ᵀ
-~~~
+We also let the middle blocks look back **through the network at the same token**. We adapted this part from [ARLoop](https://arxiv.org/abs/2611.05234). Before the mixer and again before the feed-forward network, a learned query scores the token embedding, recent groups of earlier layers and the partial result of the current group when available. We normalize the candidates for scoring and take a weighted average of their values. The second visit has its own query and residual scales, so it can draw on a different mix of earlier features.
 
-Along the key direction the erase factor has eigenvalue `1 − β`. In the orthogonal directions it has eigenvalue 1. Both the erase operator and `D` have spectral norm at most one. As a result, the previous-state term cannot amplify the state’s Frobenius norm in this idealized update. New writes still contribute to the state norm, and finite-precision kernels still need testing.
+[Attention Residuals](https://github.com/MoonshotAI/Attention-Residuals) describes the idea of grouping earlier layers for these reads. [Recurrent depth](https://arxiv.org/abs/2502.05171) also raises the interesting possibility of letting a model spend more iterations on a difficult input. Ours always takes two passes through the middle, however easy the sentence.
 
-The earlier vector erase used an outer product whose two directions could differ. Its operator could amplify old state even with decay below one. Averaging the per-channel probabilities removes that source of amplification while keeping the learned projections, the channel-wise write gate and the channel-wise decay.
+Both passes share the expensive weight matrices. Each has to keep its own memory. If we reused the first pass's KV cache on the second pass, the keys would describe the token as it looked the first time around.
 
-### A matched 200M-token experiment
+[![At 2K, 8K, 32K and 128K the ten attention visits use 40, 160, 640 and 2,560 MiB. The thirty recurrent visits use 22.5 MiB of state matrices at every length.](/assets/xeon-3/architecture/fig-cache.svg)](/assets/xeon-3/architecture/fig-cache.svg)
 
-Two 31,471,576-parameter ARLoop models started from identical weights on one seed, saw the same **200M ordered real training inputs each**, and reached 2K training context. The changed variable was the erase formulation. We scored text from four validation novels in bits per byte (BPB), then tested the same suffixes and questions at contexts up to 128K. For the reading checks, we replaced supporting passages while holding the questions and general layout fixed.
+*Figure 3. Calculated cache sizes for one sequence during generation. The 128K bar is an estimate from the tensor dimensions. We exclude convolution history, temporary buffers, weights and training activations.*
 
-| Measurement | v7 ARLoop | v8 bounded ARLoop |
+The arithmetic is fairly simple. Each new token adds a key and a value for each of four heads, with 128 numbers apiece at two bytes per number. Across ten attention visits that comes to `2 × 4 × 128 × 2 × 10 = 20,480` bytes per token. For the other 30 visits, the state matrices occupy `30 × 12 × 128 × 128 × 4` bytes in FP32, or 22.5 MiB, irrespective of how long the story gets.
+
+And where do most of the **1,238,239,100** parameters go? Just over half go into the feed-forward networks. After each mixer a SwiGLU network takes the 1,792 channels of a token, runs two projections to 4,096 channels, gates one with the other and projects back. That's three matrices per stored block, or 616,562,688 weights. Another 117,440,512 belong to the 65,536-entry embedding table, which we reuse to score the next token. The remaining 504,235,900 cover the mixers, depth queries, scales and normalization.
+
+## The run of Dracula that kept failing
+
+We initially had a fairly good argument for sticking with an earlier design, v6. It had the lowest average validation loss across two random seeds. Then we tried to score the last 512 tokens of *Dracula* with 65,536 tokens of history on the second seed. Every one of those 512 predictions was unusable. We repeated the run twice (same weights, same text). All 512 failed both times.
+
+At 128K all four books failed on that seed. By the time we got to the output layer there were invalid numbers everywhere. Looking at the cached state one block at a time, we found them in the very first recurrent block.
+
+### Following one head through 65,536 tokens
+
+We saved the inputs to the recurrence and replayed it on the CPU in double precision. In the second head, the largest absolute entry of the state matrix was already about 15 billion after 8,192 tokens. By 65,536 tokens it was **2.94 × 10⁶⁶**. FP32 runs out of room at about 3.4 × 10³⁸.
+
+How does something we called an *erase* operation make a number bigger?
+
+Imagine taking a vector, measuring its component along one direction and subtracting that amount along a slightly different direction. There's no guarantee the result is shorter. Our old erase gate could do exactly this because it applied a different multiplier to every channel of the key.
+
+For v8 we kept all the gate outputs but averaged their probabilities into one number per head per token. Here is the update for a single head, with the old state on the left of the plus sign and the new write on the right.
+
+$$
+S_t = (I - \beta k k^\top) D S_{t-1} + k (w \odot v)^\top
+$$
+
+The key *k* has unit length. *D* fades the old state channel by channel. Along the key direction, erasing now multiplies the remaining component by 1 − β, a number between zero and one. Perpendicular to the key it leaves the component alone. The old state can only shrink or stay the same size in this part of the calculation. The write gate *w* can still add new information from the value *v*.
+
+We went back to the very checkpoint that failed and changed only the erase calculation. At 65,536 tokens, the double-precision replay for that head went from roughly 2.94 × 10⁶⁶ to **176.18**. In the 128K replay we could score all 512 targets again.
+
+### Would we still pick it if we trained both versions from scratch?
+
+There were two separate decisions here. In the first experiment we compared v6, a change to how we initialize the memory ([DAMI](https://arxiv.org/abs/2610.41994)), the extra reads across depth (ARLoop), and the two changes together. Of the three variants that finished both long-context sweeps, ARLoop had the lowest average validation loss. The [two-seed comparison](/assets/xeon-3/architecture/xeon-3-v7-comparison.svg) includes the failed runs.
+
+In the second experiment we took two copies of the same 31,471,576-parameter ARLoop model. Each saw the same 200 million training inputs in the same order. One kept the old erase operation, the other used the bounded version. On this seed both finished all seven context lengths.
+
+| Measurement | v7 ARLoop | v8 bounded |
 | --- | ---: | ---: |
-| Four-book validation BPB ↓ | 1.84590 | **1.83005** |
-| 128K suffix BPB ↓ | 1.79827 | **1.79015** |
-| 128K book answers, intact / replaced evidence | 11 / 11 of 24 | 10 / 10 of 24 |
-| 128K science answers, intact / replaced evidence | 8 / 8 of 32 | 15 / 15 of 32 |
-| 128K choices changed by replacing support | 0 of 56 | 0 of 56 |
+| Four novels, bits per byte | 1.84590 | 1.83005 |
+| Last 512 targets per novel at 128K, bits per byte | 1.79827 | 1.79015 |
+| Book questions with evidence nearby | 16/24 | 14/24 |
+| Book questions at 128K | 11/24 | 10/24 |
+| Science questions at 128K | 8/32 | 15/32 |
 
-Both freshly trained arms stayed finite at all seven lengths. Bounded erase improved the four-book BPB by **0.86%** on this seed. The bounded model also answered 15 of 32 science questions correctly with the questions alone. The distant passage comparison gives us no convincing evidence of retrieval. The architecture’s numerical tolerance at 128K is encouraging, while usable 128K reading remains an open measurement.
+Bits per byte measures how many bits, on average, the model needs to encode a byte of the original text. Lower is better. The bounded model improved on each book, by **0.86%** averaged across the four. It also got fewer book questions right. And the apparent seven-question gain on science looked a lot less exciting once we ran the controls.
 
-A separate Kaggle run changed the tokenizer, packed data mixture and document boundary handling together. On common validation text, BPB increased from **1.8143 to 1.8416**. It also produced zero answer changes under evidence replacement. Because the three inputs to the experiment changed together, the loss increase cannot be attributed to any one change. The useful follow-up is to hold two fixed while testing the third. SmolLM2’s staged mixture experiments make a useful reference for looking at web, code and math outcomes separately. [SmolLM2 report, data experiments](https://arxiv.org/html/2502.02737#S2)
+[![The v8 proxy saw zero supporting passages at 2K and all 24 at 128K. It answered nine and ten book questions correctly at those lengths, respectively.](/assets/xeon-3/architecture/fig-books.svg)](/assets/xeon-3/architecture/fig-books.svg)
 
-## Building a training stream that can resume
+*Figure 4. We kept the questions at the end and extended the text backwards. At 2K the model already got nine right before a single supporting paragraph was in view. The two columns count different things, so the squares don't pair up across columns.*
 
-The full model starts from new weights. Its tokenizer is trained on a sample of the training corpus and then frozen. Byte BPE can represent arbitrary input bytes and keep whitespace useful for code. The packed pilot sampled about **805 MB** of training-only text across 12 sources for the tokenizer. Encoding the training stream uses that fixed vocabulary.
+We replaced the evidence in the 128K prompts with other passages and scored the choices again. **Neither model changed a single choice across the 24 book and 32 science questions.** The probabilities moved a little. The winners stayed the same. And v8 got 15 of the science questions right with no passage at all.
 
-The source plan is English-first. General and educational web text provide broad coverage, books supply longer coherent passages, and selected math and code material increase the density of domain-specific examples. Sources such as FineWeb-Edu, DCLM and OpenMathReasoning play different roles in that plan. Their advertised sizes use upstream counting conventions. Each pack measures its contribution using Xeon-3's own tokenizer and records accepted inputs from each source. [FineWeb-Edu](https://huggingface.co/datasets/HuggingFaceFW/fineweb-edu) · [DCLM](https://huggingface.co/datasets/mlfoundations/dclm-baseline-1.0) · [OpenMathReasoning](https://huggingface.co/datasets/nvidia/OpenMathReasoning)
+This is why the distinction between the two sizes matters. The experiment with “volume” used the full model and a sentence right next to the question. The 128K experiment used small models and distant evidence. We still need to vary distance **on the same checkpoint** to find out where the benefit disappears.
 
-The CPU pipeline reads source shards, tracks provenance, applies exact deduplication across selected packs, tokenizes documents and builds packed rows with aligned next-token labels. Multiple documents fit in one physical row. The attention mask prevents access across document boundaries, and the recurrent state resets at the same boundaries. A general-phase update processes **524,288 inputs**, arranged as 256 rows of length 2,048. On the H100 they are accumulated in eight microbatches of 32 rows.
+One further pilot on Kaggle changed the tokenizer, the mix of documents and the handling of document boundaries together. Loss on common validation text went up from 1.8143 to 1.8416 bits per byte. We can't tell which of the three changes was responsible. If I were repeating that run I'd keep the text and boundaries fixed for the tokenizer comparison.
 
-![Training and storage flow from CPU tokenization to a packed manifest and read-only input queue, then H100 updates and resumable checkpoints on Modal and Drive.](/assets/xeon-3/training-flow.webp)
+## What happened to the last 246,272 tokens?
 
-The training pack manifests identify the tokenizer, input counts and predecessor pack. That lets the restart path reconstruct the next batch from the saved cursor, even when source files have moved off the packing server. Checkpoints store the model, AdamW state, random number state, training cursor and provenance. I verify the payload size and SHA-256 against its receipt before using a checkpoint transferred between machines. The final checkpoint at step 1,664 was committed on Modal and independently verified on Drive.
+The first file we packed for training had a nice round 200,000,000 inputs. A training update takes 256 rows of 2,048 inputs each, or 524,288. These two numbers don't divide particularly well.
 
-| Phase | Planned inputs | Sequence length | Purpose |
-| --- | ---: | --- | --- |
-| General pretraining | 32B | 2K | Broad language modeling with a high-throughput packing path |
-| Specialization | 8B | 4K | More math, code and technical material |
-| Cooldown | 10B | Mostly 4K with 8K, 16K and 32K blocks | Decay the learning rate and expose the model to longer documents |
+After 381 updates we had used 199,753,728 inputs. If we moved straight to the next file we'd skip 246,272. If we started the last batch one batch length from the end of the file we'd repeat 278,016 inputs we had already trained on.
 
-The configured optimizer is AdamW with β = (0.9, 0.95), a peak learning rate of 0.0004 and global gradient clipping at 1.0. The schedule warms over 500M tokens and decays after 40B. CUDA training uses BF16 autocast and FP32 parameters, gradients, optimizer moments and recurrent state. The later context lengths are part of the plan. All 872.4M production inputs reported here were processed in the general 2K phase. At this snapshot, the queue verified for continuation reached **1.469B cumulative inputs**.
+[![Step 382 combines the last 246,272 positions in the first pack with 278,016 from the next one.](/assets/xeon-3/architecture/fig-packing.svg)](/assets/xeon-3/architecture/fig-packing.svg)
 
-A full training checkpoint is **14.86 GB** because FP32 weights and two FP32 Adam moments take roughly 12 bytes per parameter. Exporting only the model for inference brings it to **2.48 GB** with large matrices in BF16. The measured budget model puts a 50B run at roughly **30 billed H100 days** if it sustains the 2K rate throughout. Longer contexts, preparing the remaining data and interruptions can extend that estimate. Saving frequently on the mounted volume and copying the newest verified payload to Drive hourly is a proposed cost reduction. The completed run used a roughly eight-minute save cadence and backed up each checkpoint.
+*Figure 5. The blue section appears in both files but gets used for training once. The upper strip shows the end of the original file. The lower one shows the first complete update in its successor.*
 
-## Faster H100 updates
+We copied the unused portion of the first pack (the tail) to the start of the continuation and checked all 246,272 inputs across 376 segments, including the labels and the document offsets. Those offsets matter. Two unrelated articles can occupy the same row. The first token in the second article shouldn't inherit a recurrent memory of the first one, or be able to attend to it.
 
-The production H100 finished its final update at **19,375 tok/s**. To find room for improvement, I replayed a saved checkpoint and matched packed inputs on a second H100 80GB. Every variant used the same 2K batch size, optimizer and precision. Timings cover input preparation, forward and backward, gradient clipping and the optimizer step. Warmup, checkpoint I/O and numerical comparison are timed separately.
+The upstream work happens on CPUs. We trained a byte-level BPE tokenizer on about 805 MB sampled from 12 training sources, then froze its vocabulary. That distinction comes up quite a bit. We use the tokenizer to **encode** every training document. We didn't need to train the tokenizer itself on 50 billion tokens.
 
-| Individual switch | Warm tok/s | Change vs matched control |
+Our source plan includes educational web text ([FineWeb-Edu](https://huggingface.co/datasets/HuggingFaceFW/fineweb-edu)), general web pages, books, code and math. A billion tokens as counted by a dataset publisher can take up a different number of positions with our tokenizer. We count what makes it into the packs. Each pack records its tokenizer, predecessor and number of inputs. With the first continuation and five more prepared on the laptop, the verified queue reached 1,468,530,688 inputs, enough for step 2,801.
+
+### Moving the run between GPUs
+
+The H100 processed those 256 rows in eight groups of 32. On the A100 we use 16 groups of 16. We accumulate the gradients before updating the weights, so both machines advance the training cursor by exactly the same amount per update.
+
+We use BF16 for much of the matrix math and keep the parameters, gradients, recurrent state and AdamW moments in FP32 (AdamW uses β₁ of 0.9 and β₂ of 0.95). The learning rate warmed up over the first 500M tokens to 0.0004. We clip the global gradient norm at 1.0. Alongside next-token cross-entropy we use a small penalty on the squared log of the softmax normalizer, with a coefficient of 0.0001. The loss plots below show cross-entropy on its own.
+
+On the laptop the model export comes to about 2.48 GB. To resume training we need the FP32 parameters and both Adam moment estimates. Multiply 1,238,239,100 by 12 bytes and you can account for almost the entire **14.86 GB** checkpoint. We also save the optimizer counters, random number state and the cursor that tells us which part of which pack to read next.
+
+That size became quite relevant when a Colab runtime went away. A log line saying an update finished tells us how far the GPU got. If the only copy of the weights was on the runtime's local disk, that line is of little help on the next machine.
+
+We resumed the A100 from step 2,660 in a foreground cell, with a backup after the first update and a 20-minute interval thereafter. The first upload took about 410 seconds. By the time the checkpoint for **2,661** was verified on Drive, the trainer had already logged **2,668**. That's 3,670,016 inputs between what we'd computed and what we could recover from that backup.
+
+We upload the training log as well. For the checkpoint we check the byte count and SHA-256 on Drive and verify the small receipt that identifies the saved state. If the runtime disappears, the next one can fetch that pair and the numbered packs directly from Drive. The machine that originally packed the dataset can be long gone. The [original H100 training diagram](/assets/xeon-3/training-flow.webp) shows where we used a persistent volume on Modal before moving the training job back to Colab.
+
+## The update I'd have missed on a smoothed loss curve
+
+For a little under 402 million tokens we have an uninterrupted stretch of H100 updates from step 1,665 through 2,430. The first 50 averaged 2.983 nats per token. The last 50 averaged 2.855. If all I'd saved were those averages, I would have missed step 2,152.
+
+[![Loss and pre-clip gradient norm across 766 consecutive H100 steps. Both peaked at step 2,152. A trailing median shows the gradual fall in training loss.](/assets/xeon-3/architecture/fig-loss.svg)](/assets/xeon-3/architecture/fig-loss.svg)
+
+*Figure 6. The thin line shows every update. The blue line shows the median of the last 32 loss readings. Open the plot to zoom in, or [download the 766 rows as a CSV](/assets/xeon-3/h100-1665-2430.csv).*
+
+| Step | Training loss | Gradient norm before clipping |
+| ---: | ---: | ---: |
+| 2,151 | 2.946 | 0.232 |
+| 2,152 | 3.343 | 3.898 |
+| 2,153 | 2.813 | 0.288 |
+
+The highest loss and the largest gradient norm in the entire stretch occurred on the same batch. Four updates crossed the clipping threshold. Within one update of the largest spike, both readings were back in their usual range. We would have to replay the batch to say what caused it.
+
+This is also why I wouldn't use the loss on the latest batch to tell someone how good the model has become. The batch changes every minute or so on the A100. The twenty passages at the beginning of this post stay put. I'd be concerned about overfitting if training loss kept falling while loss on those same passages started rising consistently. We haven't seen that across the three checkpoints we scored. Twenty passages from four books leave a lot of ground uncovered, especially code and math.
+
+### How much faster could we train?
+
+The median H100 update took 27.05 seconds, about 19,385 tokens per second. We tried five changes individually on a separate H100 using a saved checkpoint and the same packed inputs. We timed everything from preparing the batch through the optimizer update, leaving out compilation and checkpoint I/O.
+
+| One change at a time | Tokens/s | Change |
 | --- | ---: | ---: |
-| Original v8 | 19,134 | — |
-| Retain one additional attention visit | 19,256 | +0.64% |
+| Original trainer | 19,134 | — |
+| Keep one more attention result for backward | 19,256 | +0.64% |
 | Capture AdamW in a CUDA Graph | 19,082 | −0.27% |
 | Fuse the residual backward pass | 19,599 | +2.43% |
 | Fuse the GDN-2 decay calculation | 19,706 | +2.99% |
 | FlashAttention-3 | 19,348 | +1.12% |
 
-Retaining another full attention visit saved recomputation but raised peak allocated memory by 5.74 GiB. Capturing AdamW alone helped little because forward and backward remained eager. FlashAttention-3 targets Hopper’s asynchronous execution and shows substantial attention-kernel gains in its paper. In this hybrid, ten of forty block applications use full attention. Accelerating one operator produced a much smaller end-to-end gain. In the same short Xeon-3 comparison it increased the relative gradient difference to about 0.65%, versus 0.32% for the control’s replay. [FlashAttention-3 benchmarks and ablations](https://arxiv.org/html/2407.08608)
+Why did [FlashAttention-3](https://arxiv.org/abs/2407.08608) save us only about three tenths of a second per update? Looking back at Figure 2 helps explain the result. Only ten of the forty visits run full attention, and even in those ten we still have the projections, feed-forward network and backward pass to pay for. Keeping one more attention result around to avoid recomputing it also cost us 5.74 GiB for a gain of 122 tokens a second.
 
-The residual backward kernel avoids materializing full FP32 product buffers by accumulating tiled reductions. The GDN-2 kernel fuses decay bias, softplus and log-rate scaling with their backward operations. The chunk recurrence itself is unchanged. Together they reached **20,336 tok/s versus 19,338** against a fresh paired control across four distinct batches, a **5.16%** gain. Peak allocation on the matched step dropped from 66.08 to 65.52 GiB.
+The two most useful changes saved trips to GPU memory. One combined several operations that calculate how fast the recurrent state fades. The other accumulated parts of the residual gradient in tiles instead of writing out large temporary arrays. Together, on four matched batches against a fresh control, they took us from **19,338 to 20,336 tokens/s**. Peak allocation fell from 66.08 to 65.52 GiB.
 
-![Four matched H100 training batches. Both fused kernels together run 5.09 to 5.23 percent faster than the original code.](/assets/xeon-3/h100-throughput.webp)
+So why are we still using the original trainer? The losses matched on the [four paired batches](/assets/xeon-3/h100-throughput.webp), but the gradients differed by 0.32–0.40% (measured by the L2 norm of the difference relative to the reference gradient). We had set our tolerance at 0.1%. Replaying the original code against itself also gave us about 0.32%, so the test failed to isolate how much of the difference came from the new kernels.
 
-Cross-entropy and z-loss matched on every pair. The combined gradients differed by about **0.32–0.40% relative L2**, compared with **0.32%** when the original path replayed the same update on itself. Both exceeded the experiment’s strict 0.1% gradient screen. A fresh model and optimizer loaded a saved combined checkpoint and reproduced the next step’s loss, learning rate, token count and Adam counters. The resulting weights differed by **3.31 × 10⁻⁶ relative L2**. These short paired tests establish a throughput gain and functional resume. A longer comparison would need two independently advancing runs and validation over time. The latest production checkpoint was made with the original training path.
+We saved step 806, restored the weights and optimizer into fresh objects, and repeated step 807. The loss, learning rate, token count and Adam counters matched the uninterrupted run. The weights differed by 3.31 × 10⁻⁶ in relative L2 norm. I'd like to let the two trainers advance independently for long enough to compare their book scores before taking the 5.16% speedup.
 
-## What 872M tokens bought
+## What we're training next
 
-I exported the model matrices to BF16, kept smaller state-related parameters in FP32, and ran 10 prompts in both greedy and sampled mode on an RTX 4050 Laptop GPU. Generation averaged **12.2 tok/s** and used **2.50 GiB peak allocated VRAM**. Here are excerpts from the greedy runs:
+We're about **2.8%** of the way through the 50B-token plan. The first 32B are general pretraining at 2K. We've budgeted another 8B at 4K with more code, math and technical writing. In the last 10B we plan to lower the learning rate and mix longer sequences of 8K, 16K and 32K into the 4K batches. For now, we have a much more immediate problem. At the A100 rate above a pack of 200M tokens lasts about six hours and forty minutes. On the H100 it lasts less than three hours (before checkpoint overhead). We need the next pack ready by then.
 
-| Prompt | Step 1,664 continuation |
-| --- | --- |
-| `def add(a, b):` followed by `return` | `a + b` |
-| The capital of France is… | “the capital of the Netherlands.” |
-| Water freezes at a temperature of… | “100 degrees Fahrenheit.” |
-| Three plus four equals… | “three times the sum of the squares…” |
-| Once upon a time in a quiet village… | “there lived a young man named Maud. She was a young man…” |
-| Mira put the bronze key inside the blue box. Later, she opened the blue box and found… | “the gold.” |
+At 2B, 5B and 10B tokens I want to repeat the fixed passages, run the generated code against tests and include fresh questions with verifiable answers. I'd also like to keep these base-model results separate from any instruction tuning we do later. The model finishing a sentence and the model following a request are two different things to measure.
 
-The earlier step 310 model often fell into “the most common” loops even on unrelated prompts. On the same **362-token** smoke-test text, step 1,664 reduced cross-entropy from **6.61 to 3.08 nats/token**. Perplexity fell from **742.3 to 21.8**. The sample contains short explanations, code and prose. It was used for diagnostics, with no corpus-wide decontamination audit for this sample. The score shows improvement on that text. The prompt failures show why general knowledge, arithmetic and reading need their own evaluations.
+For the reading test I'd start with two almost identical stories.
 
-![On one fixed 362-token diagnostic passage, cross-entropy fell from 6.61 at step 310 to 3.08 at step 1664.](/assets/xeon-3/checkpoint-loss.webp)
+> Mira put the bronze key inside the blue box. She put the silver coin inside the red box.
 
-## What I’ll measure next
+> Mira put the bronze key inside the red box. She put the silver coin inside the blue box.
 
-- **Evaluate the base model at 2B, 5B and 10B total tokens.** Use fresh examples for exact-answer facts, arithmetic, code execution and passage questions. Compare next-token loss and task outcomes separately.
-- **Start reading tests with evidence close to the question.** Once the model can use nearby text reliably, hold question and answer format fixed, move the evidence farther back, and re-run the original, replaced and question-only controls.
-- **Qualify the longer contexts on H100.** Measure throughput and peak memory at each length, then test checkpoint recovery across a length change with the actual training stream.
-- **Track post-training as a separate experiment.** Evaluate verified offline teacher responses against the same base checkpoint and score response quality separately from instruction formatting. No distillation tokens count toward the 50B base plan.
+Which box has the bronze key?
 
-The experiment I most want to see is a question whose answer changes correctly when we change a sentence far back in the prompt. Step 1,664 gets us a stronger next-token model, a resumable train-and-backup pipeline, and a way to test that question incrementally on hardware we can actually run.
+Both versions contain exactly the same words. Both mention a blue box and a red one. Even the order in which the objects appear stays the same. Only the association changes.
+
+I'd score the two stories as a pair. The model gets the point if it picks blue in the first story **and** red in the second. Then I'd move those two sentences farther back in a fixed-length prompt, fill the gap with unrelated text and repeat with different objects, colours and orders. We'd also run it without the story to see how often it prefers one colour anyway.
+
+That's the graph I want to add here next. Distance from the question on the horizontal axis, fraction of pairs answered correctly on the vertical. Somewhere along that line we'll find out how long Xeon-3 can keep track of Mira's key.

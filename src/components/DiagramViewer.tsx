@@ -158,7 +158,7 @@ export default function DiagramViewer({ scopeId }: { scopeId: string }) {
       {diagram && <>
         <CustomCursor inDialog />
         <div className="diagram-controls">
-          <h2 id="diagram-viewer-title">Architecture diagram</h2>
+          <h2 id="diagram-viewer-title">{diagram.src.startsWith(directory + "fig-") ? "Training figure" : "Architecture diagram"}</h2>
           <div className="diagram-actions">
             <button type="button" onClick={() => stepZoom(-1)} disabled={!original || zoom === 1}
               aria-label="Zoom out">−</button>

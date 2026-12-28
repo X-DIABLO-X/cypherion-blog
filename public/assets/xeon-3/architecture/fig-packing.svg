@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="548" viewBox="0 0 1000 548" role="img"><title>The 246,272 tokens left over in pack one</title><desc>Step 381 ends at input 199,753,728. The remainder of the first pack and 278,016 new inputs fill the next optimizer update.</desc>
+<rect x="0" y="0" width="1000" height="548" fill="#fff"/>
+<rect x="0" y="0" width="1000" height="53" fill="#101321"/>
+<text x="30" y="35" font-family="Consolas, monospace" font-size="21" font-weight="700" text-anchor="start" fill="#fff">XEON–3  /  05    /    PACKING    /    STEP 382</text>
+<path d="M827 53 L860 0" stroke="#174bee" stroke-width="9" />
+<path d="M844 53 L877 0" stroke="#174bee" stroke-width="9" />
+<path d="M861 53 L894 0" stroke="#174bee" stroke-width="9" />
+<path d="M878 53 L911 0" stroke="#174bee" stroke-width="9" />
+<path d="M895 53 L928 0" stroke="#174bee" stroke-width="9" />
+<path d="M912 53 L945 0" stroke="#174bee" stroke-width="9" />
+<path d="M929 53 L962 0" stroke="#174bee" stroke-width="9" />
+<path d="M946 53 L979 0" stroke="#174bee" stroke-width="9" />
+<text x="30" y="111" font-family="Arial, sans-serif" font-size="41" font-weight="750" text-anchor="start" fill="#101321">The 246,272 tokens left over in pack one</text>
+<text x="30" y="156" font-family="Arial, sans-serif" font-size="26" font-weight="500" text-anchor="start" fill="#505869">The last full update in the original file ended at 199,753,728.</text>
+<text x="32" y="211" font-family="Consolas, monospace" font-size="21" font-weight="700" text-anchor="start" fill="#101321">END OF PACK 01</text>
+<text x="968" y="211" font-family="Consolas, monospace" font-size="21" font-weight="700" text-anchor="end" fill="#101321">200,000,000</text>
+<rect x="32" y="231" width="602" height="64" fill="#101321"/>
+<rect x="634" y="231" width="334" height="64" fill="#174bee"/>
+<text x="333" y="272" font-family="Arial, sans-serif" font-size="28" font-weight="700" text-anchor="middle" fill="#fff">Step 381  ·  524,288</text>
+<text x="801" y="272" font-family="Arial, sans-serif" font-size="27" font-weight="700" text-anchor="middle" fill="#fff">246,272 left</text>
+<path d="M634 299 L968 299 L471.6640625 380 L32 380Z" fill="#dbe4ff"/><path d="M634 299 L32 380" stroke="#174bee" stroke-width="2" />
+<path d="M968 299 L471.6640625 380" stroke="#174bee" stroke-width="2" />
+<text x="970" y="359" font-family="Consolas, monospace" font-size="21" font-weight="700" text-anchor="end" fill="#101321">START OF PACK 02</text>
+<rect x="32" y="384" width="439.6640625" height="64" fill="#174bee"/>
+<rect x="471.6640625" y="384" width="496.3359375" height="64" fill="#101321"/>
+<text x="251" y="425" font-family="Arial, sans-serif" font-size="27" font-weight="700" text-anchor="middle" fill="#fff">246,272 carried over</text>
+<text x="720" y="425" font-family="Arial, sans-serif" font-size="27" font-weight="700" text-anchor="middle" fill="#fff">278,016 new</text>
+<path d="M32 460 L32 474" stroke="#101321" stroke-width="2" />
+<path d="M32 474 L968 474" stroke="#101321" stroke-width="2" />
+<path d="M968 460 L968 474" stroke="#101321" stroke-width="2" />
+<text x="500" y="517" font-family="Consolas, monospace" font-size="28" font-weight="700" text-anchor="middle" fill="#101321">STEP 382    /    524,288 INPUTS</text>
+</svg>

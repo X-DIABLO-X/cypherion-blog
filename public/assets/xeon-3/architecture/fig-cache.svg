@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="572" viewBox="0 0 1000 572" role="img"><title>What grows when the prompt gets longer?</title><desc>The key and value cache grows at 20 KiB per token. State matrices occupy 22.5 MiB at every length.</desc>
+<rect x="0" y="0" width="1000" height="572" fill="#fff"/>
+<rect x="0" y="0" width="1000" height="53" fill="#101321"/>
+<text x="30" y="35" font-family="Consolas, monospace" font-size="21" font-weight="700" text-anchor="start" fill="#fff">XEON–3  /  03    /    DECODE CACHE    /    ONE SEQUENCE</text>
+<path d="M827 53 L860 0" stroke="#174bee" stroke-width="9" />
+<path d="M844 53 L877 0" stroke="#174bee" stroke-width="9" />
+<path d="M861 53 L894 0" stroke="#174bee" stroke-width="9" />
+<path d="M878 53 L911 0" stroke="#174bee" stroke-width="9" />
+<path d="M895 53 L928 0" stroke="#174bee" stroke-width="9" />
+<path d="M912 53 L945 0" stroke="#174bee" stroke-width="9" />
+<path d="M929 53 L962 0" stroke="#174bee" stroke-width="9" />
+<path d="M946 53 L979 0" stroke="#174bee" stroke-width="9" />
+<text x="30" y="111" font-family="Arial, sans-serif" font-size="41" font-weight="750" text-anchor="start" fill="#101321">What grows when the prompt gets longer?</text>
+<text x="30" y="160" font-family="Arial, sans-serif" font-size="26" font-weight="500" text-anchor="start" fill="#505869">MiB across all 40 visits, excluding weights and workspace</text>
+<rect x="31" y="192" width="22" height="22" fill="#174bee"/>
+<text x="68" y="211" font-family="Arial, sans-serif" font-size="26" font-weight="500" text-anchor="start" fill="#101321">Keys and values (BF16)</text>
+<rect x="495" y="192" width="22" height="22" fill="#101321"/>
+<text x="531" y="211" font-family="Arial, sans-serif" font-size="26" font-weight="500" text-anchor="start" fill="#101321">Recurrent matrices (FP32)</text>
+<text x="32" y="281" font-family="Consolas, monospace" font-size="27" font-weight="700" text-anchor="start" fill="#101321">2K</text>
+<rect x="155" y="254" width="690" height="18" fill="#eef1fa"/>
+<rect x="155" y="254" width="10.78125" height="18" fill="#174bee"/>
+<rect x="155" y="275" width="6.064453125" height="14" fill="#101321"/>
+<text x="176.78125" y="271" font-family="Consolas, monospace" font-size="22" font-weight="700" text-anchor="start" fill="#174bee">40</text>
+<text x="175" y="293" font-family="Consolas, monospace" font-size="19" font-weight="700" text-anchor="start" fill="#101321">22.5</text>
+<text x="32" y="350" font-family="Consolas, monospace" font-size="27" font-weight="700" text-anchor="start" fill="#101321">8K</text>
+<rect x="155" y="323" width="690" height="18" fill="#eef1fa"/>
+<rect x="155" y="323" width="43.125" height="18" fill="#174bee"/>
+<rect x="155" y="344" width="6.064453125" height="14" fill="#101321"/>
+<text x="209.125" y="340" font-family="Consolas, monospace" font-size="22" font-weight="700" text-anchor="start" fill="#174bee">160</text>
+<text x="175" y="362" font-family="Consolas, monospace" font-size="19" font-weight="700" text-anchor="start" fill="#101321">22.5</text>
+<text x="32" y="419" font-family="Consolas, monospace" font-size="27" font-weight="700" text-anchor="start" fill="#101321">32K</text>
+<rect x="155" y="392" width="690" height="18" fill="#eef1fa"/>
+<rect x="155" y="392" width="172.5" height="18" fill="#174bee"/>
+<rect x="155" y="413" width="6.064453125" height="14" fill="#101321"/>
+<text x="338.5" y="409" font-family="Consolas, monospace" font-size="22" font-weight="700" text-anchor="start" fill="#174bee">640</text>
+<text x="175" y="431" font-family="Consolas, monospace" font-size="19" font-weight="700" text-anchor="start" fill="#101321">22.5</text>
+<text x="32" y="488" font-family="Consolas, monospace" font-size="27" font-weight="700" text-anchor="start" fill="#101321">128K</text>
+<rect x="155" y="461" width="690" height="18" fill="#eef1fa"/>
+<rect x="155" y="461" width="690" height="18" fill="#174bee"/>
+<rect x="155" y="482" width="6.064453125" height="14" fill="#101321"/>
+<text x="856" y="478" font-family="Consolas, monospace" font-size="22" font-weight="700" text-anchor="start" fill="#174bee">2,560</text>
+<text x="175" y="500" font-family="Consolas, monospace" font-size="19" font-weight="700" text-anchor="start" fill="#101321">22.5</text>
+<path d="M30 520 L970 520" stroke="#bbc1cc" stroke-width="2" />
+<text x="32" y="554" font-family="Consolas, monospace" font-size="21" font-weight="700" text-anchor="start" fill="#174bee">10 ATTENTION VISITS</text>
+<text x="968" y="554" font-family="Consolas, monospace" font-size="21" font-weight="700" text-anchor="end" fill="#101321">30 RECURRENT VISITS</text>
+</svg>
